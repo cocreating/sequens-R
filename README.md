@@ -4,6 +4,8 @@ sequens-R is a local-first, generative MIDI sequencer for Chromium-based browser
 
 ## Project status
 
+The September 2026 [audio refresh](.agents/docs/audio-refresh-2026-09.md) revises Synth, Bass, Arp and Chords with gentler filter responses, smoother envelopes and 2× oversampling in Synth/Bass. Synth Shape now also blends pre-filter saturation, with clean audio at zero. All 34 affected presets are level-calibrated; saved sessions use the revised timbres. Listening approval and physical Android performance measurements remain open.
+
 Phases 1, 2, and 4 are complete and pass their automated Definitions of Done. Phase 3 implementation and automated acceptance are also complete: Web MIDI is opt-in, routing is per module, notes and 24 PPQ clock use absolute timestamps, and the app exports SMF Type 1, offline WAV mixes, and zipped WAV stems. Physical 10-minute clock/jitter measurement and three-DAW import checks remain before the Phase 3 gate can be marked accepted.
 
 At 1024 CSS px and wider, Phase 4 adds the parallel-lane desktop studio, Arp, Euclid, Piano roll, CC Control, Mod, multiple racks, keyboard shortcuts, selectable audio output, and File System Access saves. Every desktop module panel also has an opt-in contextual Help mode: hovering a control or reaching it with the keyboard updates a stable in-panel explanation while leaving the instrument usable. Phase 6 supersedes the original mobile playback-only plates with adaptive editors. Manual Piano roll data and recorded CC motion still use project export instead of compact link sharing.

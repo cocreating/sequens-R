@@ -66,7 +66,7 @@ Use a bounded monophonic dual-oscillator subtractive voice with reusable nodes a
 | Key | Label | Values | Default | Audio-only behavior |
 | --- | --- | --- | --- | --- |
 | `wave` | Wave | Triangle, Saw, Square | Saw | Selects the main preallocated oscillator. |
-| `shape` | Shape | 0–100% | 35% | Blends a detuned secondary oscillator and changes its octave mix. |
+| `shape` | Shape | 0–100% | 35% | Blends and detunes the secondary oscillator and adds gentle pre-filter saturation; zero keeps a single clean oscillator. |
 | `cutoff` | Cutoff | 0–100% | 62% | Sets base low-pass cutoff. |
 | `resonance` | Resonance | 0–100% | 24% | Sets bounded filter emphasis. |
 | `envelope` | Filter env | 0–100% | 52% | Sets velocity-sensitive filter movement. |
@@ -213,3 +213,7 @@ These automated results do not approve the eight preset balances individually an
 ## 10. Synth-first bundled demos
 
 On 2026-08-31 the fifteen-project shipping catalog was rebuilt around Synth. It now contains five Minimal Techno, five Minimal House Techno, and five Ambient Techno & Breakbeats demos at 86–130 BPM. Every demo has exactly one Synth, two or three modules total, eight deterministic slots per module, and Intro/Groove/Variation/Peak scenes. The permanent Mixer view exposes the shared rack mix; Mixer is no longer a module type. The original Basic Electro document remains an unlisted migration fixture. Strict checks, 130 unit tests, byte-identical regeneration, the production bundle gate, and all 58 Playwright tests pass. Structural automation covers the catalog contract, while human approval of the changed musical balances remains open. Superseded on 2026-09-06: that catalog was replaced by twenty rhythm-archetype demos in which Synth is no longer mandatory — nineteen carry one Synth and Sequencer Field is Arp plus Drone. The Synth module contract itself is unaffected.
+
+## September 2026 audio revision
+
+The [audio refresh](audio-refresh-2026-09.md) supersedes the original Synth timbre and trim measurements above. Shape now blends clean and saturated paths before the low-pass filter; both use matching 2× resampling. Resonance and filter-envelope ranges are gentler, and amplitude retriggers preserve the held tail. Existing preset IDs and saved parameter shapes remain compatible, with revised audible results. Final Synth references measure approximately −18 LUFS-I with unchanged peak/DC acceptance thresholds; listening approval and Android hardware measurements remain open.

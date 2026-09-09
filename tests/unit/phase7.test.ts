@@ -591,6 +591,17 @@ describe('Phase 7.5 polyphonic Chords', () => {
     expect(chordVelocityGain(64)).toBeLessThan(chordVelocityGain(127));
   });
 
+  it('keeps chord allocation levels continuous across attack, decay and gate boundaries', () => {
+    const slot = { startedAt: 0, attackEnd: 0.05, gateEnd: 0.5, releaseEnd: 1, peak: 0.3 };
+    for (const boundary of [slot.attackEnd, slot.attackEnd + 0.12, slot.gateEnd]) {
+      expect(Math.abs(chordEnvelopeLevelAt(slot, boundary - 1e-7) - chordEnvelopeLevelAt(slot, boundary + 1e-7))).toBeLessThan(1e-5);
+    }
+    expect(chordEnvelopeLevelAt(slot, 0.1)).toBeLessThan(slot.peak);
+    expect(chordEnvelopeLevelAt(slot, 0.1)).toBeGreaterThan(slot.peak * 0.72);
+    expect(chordEnvelopeLevelAt(slot, 0.75)).toBeLessThan(slot.peak * 0.1);
+    expect(chordEnvelopeLevelAt(slot, slot.releaseEnd)).toBe(0);
+  });
+
   it('preallocates a bounded full/mobile slot count and leaves generator patterns and MIDI bytes unchanged', () => {
     const source = readFileSync(new URL('../../src/lib/audio/voices/chords.ts', import.meta.url), 'utf8');
     expect(source).toContain('voiceCount = 8');

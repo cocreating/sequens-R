@@ -78,6 +78,9 @@ export class SynthVoice {
   readonly #oscillatorBus: GainNode;
   readonly #filter: BiquadFilterNode;
   readonly #saturation: WaveShaperNode;
+  readonly #cleanShaper: WaveShaperNode;
+  readonly #cleanGain: GainNode;
+  readonly #saturatedGain: GainNode;
   readonly #dcBlocker: BiquadFilterNode;
   readonly #amplitude: GainNode;
   #sound: Readonly<SoundState>;
@@ -104,12 +107,19 @@ export class SynthVoice {
     this.#filter = new BiquadFilterNode(context, {
       type: 'lowpass',
       frequency: synthCutoffHz(sound.params.cutoff ?? 62),
-      Q: 0.7 + (sound.params.resonance ?? 24) / 100 * 12,
+      Q: 0.7 + ((sound.params.resonance ?? 24) / 100) ** 2 * 8,
     });
-    this.#saturation = new WaveShaperNode(context, { curve: createSynthSaturationCurve(), oversample: 'none' });
+    this.#saturation = new WaveShaperNode(context, { curve: createSynthSaturationCurve(), oversample: '2x' });
+    // Both parallel paths use the same resampling filters/latency to avoid comb filtering.
+    this.#cleanShaper = new WaveShaperNode(context, { curve: new Float32Array([-1, 1]), oversample: '2x' });
+    this.#cleanGain = new GainNode(context, { gain: 1 });
+    this.#saturatedGain = new GainNode(context, { gain: 0 });
     this.#dcBlocker = new BiquadFilterNode(context, { type: 'highpass', frequency: 18, Q: 0.707 });
     this.#amplitude = new GainNode(context, { gain: 0 });
-    this.#oscillatorBus.connect(this.#filter).connect(this.#saturation).connect(this.#dcBlocker).connect(this.#amplitude).connect(destination);
+    // Shape adds gentle pre-filter colour; the filter also controls its new harmonics.
+    this.#oscillatorBus.connect(this.#cleanShaper).connect(this.#cleanGain).connect(this.#filter);
+    this.#oscillatorBus.connect(this.#saturation).connect(this.#saturatedGain).connect(this.#filter);
+    this.#filter.connect(this.#dcBlocker).connect(this.#amplitude).connect(destination);
     this.#applyContinuousSound(sound, context.currentTime, false);
   }
 
@@ -133,17 +143,17 @@ export class SynthVoice {
     const release = synthReleaseSeconds(this.#sound.params.release ?? 38);
     const noteEnd = time + Math.max(0.015, duration);
     hold(this.#amplitude.gain, time);
-    if (plan.retrigger) this.#amplitude.gain.setValueAtTime(MIN_GAIN, time);
+    // Preserve the held release level on retrigger instead of jumping to silence.
     this.#amplitude.gain.linearRampToValueAtTime(peak, time + (plan.legato ? Math.min(0.018, attack) : attack));
     this.#amplitude.gain.setTargetAtTime(MIN_GAIN, noteEnd, Math.max(0.006, release / 4.6));
 
     const baseCutoff = synthCutoffHz(this.#sound.params.cutoff ?? 62);
     const envelope = clamp(this.#sound.params.envelope ?? 52, 0, 100) / 100;
-    const peakCutoff = Math.min(18_000, baseCutoff * (1 + envelope * (2.5 + velocity * 6.5)));
+    const peakCutoff = Math.min(18_000, baseCutoff * 2 ** (envelope * (0.6 + velocity * 1.8)));
     hold(this.#filter.frequency, time);
     if (plan.retrigger) this.#filter.frequency.setValueAtTime(baseCutoff, time);
-    this.#filter.frequency.exponentialRampToValueAtTime(Math.max(baseCutoff, peakCutoff), time + Math.max(0.004, attack * 0.75));
-    this.#filter.frequency.exponentialRampToValueAtTime(baseCutoff, time + Math.max(0.06, duration * 0.48));
+    this.#filter.frequency.exponentialRampToValueAtTime(Math.max(baseCutoff, peakCutoff), time + Math.max(0.006, attack * 0.75));
+    this.#filter.frequency.exponentialRampToValueAtTime(baseCutoff, time + Math.max(attack * 0.75 + 0.025, 0.09, duration * 0.48));
     this.#gateOffTime = noteEnd;
     this.#noteOffTime = noteEnd + release;
   }
@@ -164,9 +174,11 @@ export class SynthVoice {
     }
     const shape = clamp(sound.params.shape ?? 35, 0, 100) / 100;
     set(this.#secondaryGain.gain, shape * 0.48);
+    set(this.#cleanGain.gain, 1 - shape * 0.35);
+    set(this.#saturatedGain.gain, shape * 0.35);
     set(this.#secondary.detune, 3 + shape * 16);
     set(this.#filter.frequency, synthCutoffHz(sound.params.cutoff ?? 62));
-    set(this.#filter.Q, 0.7 + (sound.params.resonance ?? 24) / 100 * 12);
+    set(this.#filter.Q, 0.7 + ((sound.params.resonance ?? 24) / 100) ** 2 * 8);
   }
 
   panic(time: number): void {
@@ -184,7 +196,7 @@ export class SynthVoice {
     }
     for (const node of [
       ...this.#waveGains, this.#secondaryGain, this.#oscillatorBus, this.#filter,
-      this.#saturation, this.#dcBlocker, this.#amplitude,
+      this.#saturation, this.#cleanShaper, this.#cleanGain, this.#saturatedGain, this.#dcBlocker, this.#amplitude,
     ]) node.disconnect();
   }
 

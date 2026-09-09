@@ -254,7 +254,7 @@ const SOUND_HELP: Readonly<Record<string, ModuleHelpInfo>> = {
   },
   'synth.shape': {
     title: 'Oscillator shape',
-    body: 'Blends and detunes the secondary oscillator for a wider internal tone while leaving the generated notes unchanged.',
+    body: 'Blends and detunes the secondary oscillator and adds gentle saturation before the filter. Zero keeps a single clean oscillator. Generated notes remain unchanged.',
   },
   'synth.cutoff': {
     title: 'Synth cutoff',

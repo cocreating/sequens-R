@@ -113,18 +113,18 @@ export class ArpVoice {
     else slot.envelope.gain.setValueAtTime(MIN_GAIN, start);
     slot.oscillatorA.frequency.setValueAtTime(frequency, start);
     slot.oscillatorB.frequency.setValueAtTime(frequency, start);
-    slot.envelope.gain.linearRampToValueAtTime(peak, start + 0.0022);
+    slot.envelope.gain.linearRampToValueAtTime(peak, start + 0.004);
     const decayEnd = Math.min(gateEnd, start + decay);
-    slot.envelope.gain.exponentialRampToValueAtTime(Math.max(MIN_GAIN, peak * 0.12), Math.max(start + 0.0032, decayEnd));
+    slot.envelope.gain.exponentialRampToValueAtTime(Math.max(MIN_GAIN, peak * 0.12), Math.max(start + 0.005, decayEnd));
     slot.envelope.gain.exponentialRampToValueAtTime(MIN_GAIN, releaseEnd);
 
     const baseCutoff = arpCutoffHz(this.#sound.params.tone ?? 52);
     const brightness = clamp(this.#sound.params.brightness ?? 58, 0, 100) / 100;
-    const peakCutoff = Math.min(18_000, baseCutoff * (1.2 + brightness * (2.5 + velocity * 4.5)));
+    const peakCutoff = Math.min(18_000, baseCutoff * 2 ** (brightness * (0.5 + velocity * 1.8)));
     hold(slot.filter.frequency, start);
     slot.filter.frequency.setValueAtTime(Math.max(80, baseCutoff * 0.72), start);
-    slot.filter.frequency.exponentialRampToValueAtTime(peakCutoff, start + 0.0025);
-    slot.filter.frequency.exponentialRampToValueAtTime(baseCutoff, Math.max(start + 0.004, Math.min(gateEnd, start + decay * 0.72)));
+    slot.filter.frequency.exponentialRampToValueAtTime(peakCutoff, start + 0.005);
+    slot.filter.frequency.exponentialRampToValueAtTime(baseCutoff, Math.max(start + 0.006, Math.min(gateEnd, start + decay * 0.72)));
 
     slot.startedAt = start;
     slot.releaseEnd = releaseEnd;
@@ -146,7 +146,7 @@ export class ArpVoice {
       set(slot.oscillatorAGain.gain, 0.82 - character * 0.28);
       set(slot.oscillatorBGain.gain, 0.025 + character ** 1.35 * 0.34);
       set(slot.filter.frequency, arpCutoffHz(sound.params.tone ?? 52));
-      set(slot.filter.Q, 0.65 + brightness * 2.2);
+      set(slot.filter.Q, 0.65 + brightness ** 2 * 1.2);
     }
   }
 

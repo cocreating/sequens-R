@@ -101,10 +101,10 @@ export class BassVoice {
     this.#filter = new BiquadFilterNode(context, {
       type: 'lowpass',
       frequency: bassCutoffHz(sound.params.cutoff ?? 58),
-      Q: 0.7 + (sound.params.resonance ?? 18) / 100 * 13,
+      Q: 0.7 + ((sound.params.resonance ?? 18) / 100) ** 2 * 9,
     });
     this.#dryGain = new GainNode(context, { gain: 1 });
-    this.#driveShaper = new WaveShaperNode(context, { curve: createBassDriveCurve(), oversample: 'none' });
+    this.#driveShaper = new WaveShaperNode(context, { curve: createBassDriveCurve(), oversample: '2x' });
     this.#driveGain = new GainNode(context, { gain: 0 });
     this.#driveBus = new GainNode(context, { gain: 1 });
     this.#dcBlocker = new BiquadFilterNode(context, { type: 'highpass', frequency: 18, Q: 0.707 });
@@ -135,13 +135,13 @@ export class BassVoice {
     const noteEnd = time + Math.max(0.015, duration);
     const releaseEnd = noteEnd + 0.055;
     hold(this.#amplitude.gain, time);
-    if (plan.retrigger) this.#amplitude.gain.setValueAtTime(MIN_GAIN, time);
+    // Retrigger from the held tail to avoid a discontinuity.
     this.#amplitude.gain.linearRampToValueAtTime(peakGain, time + (plan.retrigger ? 0.006 : 0.012));
     this.#amplitude.gain.setTargetAtTime(MIN_GAIN, noteEnd, 0.014);
 
     const baseCutoff = bassCutoffHz(this.#sound.params.cutoff ?? 58);
     const envelopeAmount = (this.#sound.params.envelope ?? 46) / 100;
-    const peakCutoff = Math.min(18_000, baseCutoff * (1 + envelopeAmount * (3 + velocity * 8)));
+    const peakCutoff = Math.min(18_000, baseCutoff * 2 ** (envelopeAmount * (0.8 + velocity * 2.2)));
     hold(this.#filter.frequency, time);
     if (plan.retrigger) this.#filter.frequency.setValueAtTime(baseCutoff, time);
     this.#filter.frequency.exponentialRampToValueAtTime(Math.max(baseCutoff, peakCutoff), time + (plan.retrigger ? 0.008 : 0.018));
@@ -169,7 +169,7 @@ export class BassVoice {
     };
     set(this.#subGain.gain, (sound.params.sub ?? 35) / 100 * 0.72);
     set(this.#filter.frequency, bassCutoffHz(sound.params.cutoff ?? 58));
-    set(this.#filter.Q, 0.7 + (sound.params.resonance ?? 18) / 100 * 13);
+    set(this.#filter.Q, 0.7 + ((sound.params.resonance ?? 18) / 100) ** 2 * 9);
     const drive = clamp(sound.params.drive ?? 0, 0, 100) / 100;
     set(this.#dryGain.gain, Math.cos(drive * Math.PI / 2));
     set(this.#driveGain.gain, Math.sin(drive * Math.PI / 2));

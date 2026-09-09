@@ -54,8 +54,10 @@ export interface ChordVoiceAllocationState {
 export function chordEnvelopeLevelAt(slot: Readonly<ChordVoiceAllocationState>, time: number): number {
   if (time >= slot.releaseEnd || slot.releaseEnd <= slot.startedAt) return 0;
   if (time < slot.attackEnd) return slot.peak * clamp((time - slot.startedAt) / Math.max(0.0001, slot.attackEnd - slot.startedAt), 0, 1);
+  const decayEnd = Math.min(slot.gateEnd, slot.attackEnd + 0.12);
+  if (time < decayEnd) return slot.peak * 0.72 ** ((time - slot.attackEnd) / Math.max(0.0001, decayEnd - slot.attackEnd));
   if (time <= slot.gateEnd) return slot.peak * 0.72;
-  return slot.peak * 0.72 * clamp((slot.releaseEnd - time) / Math.max(0.0001, slot.releaseEnd - slot.gateEnd), 0, 1);
+  return slot.peak * 0.72 * (MIN_GAIN / (slot.peak * 0.72)) ** clamp((time - slot.gateEnd) / Math.max(0.0001, slot.releaseEnd - slot.gateEnd), 0, 1);
 }
 
 export function selectChordVoiceSlot(slots: readonly ChordVoiceAllocationState[], time: number): number {
@@ -159,12 +161,13 @@ export class ChordVoice {
     slot.oscillatorA.frequency.setValueAtTime(frequency, start);
     slot.oscillatorB.frequency.setValueAtTime(frequency, start);
     slot.envelope.gain.linearRampToValueAtTime(peak, start + attack);
+    slot.envelope.gain.exponentialRampToValueAtTime(peak * 0.72, Math.min(gateEnd, start + attack + 0.12));
     slot.envelope.gain.setValueAtTime(peak * 0.72, gateEnd);
     slot.envelope.gain.exponentialRampToValueAtTime(MIN_GAIN, releaseEnd);
 
     const baseCutoff = chordCutoffHz(this.#sound.params.tone ?? 48);
     const velocity = clamp(event.velocity / 127, 0.01, 1);
-    const peakCutoff = Math.min(18_000, baseCutoff * (1.35 + velocity * 2.8));
+    const peakCutoff = Math.min(18_000, baseCutoff * (1.15 + velocity * 1.6));
     hold(slot.filter.frequency, start);
     slot.filter.frequency.setValueAtTime(Math.max(40, baseCutoff * 0.82), start);
     slot.filter.frequency.exponentialRampToValueAtTime(peakCutoff, start + Math.min(0.045, attack + 0.012));
@@ -194,7 +197,7 @@ export class ChordVoice {
       const slot = this.#slots[index]!;
       set(slot.oscillatorBGain.gain, 0.035 + tone ** 1.4 * 0.31);
       set(slot.filter.frequency, chordCutoffHz(sound.params.tone ?? 48));
-      set(slot.filter.Q, 0.65 + tone * 1.15);
+      set(slot.filter.Q, 0.65 + tone ** 2 * 0.8);
       set(slot.panner.pan, SLOT_PAN[index]! * width);
     }
     set(this.#chorusWet.gain, chorus * 0.26);

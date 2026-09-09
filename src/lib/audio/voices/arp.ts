@@ -1,3 +1,4 @@
+import { trackedCutoffHz } from '../tone';
 import type { NoteEvent } from '../../core/pattern';
 import type { SoundState } from '../sound';
 
@@ -61,6 +62,7 @@ export function selectArpVoiceSlot(slots: readonly ArpVoiceSlotState[], time: nu
 }
 
 interface ArpVoiceSlot extends ArpVoiceSlotState {
+  pitch: number;
   oscillatorA: OscillatorNode;
   oscillatorB: OscillatorNode;
   oscillatorAGain: GainNode;
@@ -92,7 +94,7 @@ export class ArpVoice {
       filter.connect(envelope).connect(panner).connect(destination);
       oscillatorA.start();
       oscillatorB.start();
-      return { oscillatorA, oscillatorB, oscillatorAGain, oscillatorBGain, filter, envelope, panner, startedAt: Number.NEGATIVE_INFINITY, releaseEnd: 0 };
+      return { pitch: 72, oscillatorA, oscillatorB, oscillatorAGain, oscillatorBGain, filter, envelope, panner, startedAt: Number.NEGATIVE_INFINITY, releaseEnd: 0 };
     });
     this.#applyContinuousSound(sound, context.currentTime, false);
   }
@@ -102,6 +104,7 @@ export class ArpVoice {
     const wasActive = slot.releaseEnd > time;
     const start = time + (wasActive ? 0.0025 : 0);
     const frequency = frequencyForArpMidi(event.pitch);
+    slot.pitch = event.pitch;
     const velocity = clamp(event.velocity / 127, 0.01, 1);
     const peak = arpVelocityGain(event.velocity);
     const decay = arpDecaySeconds(this.#sound.params.decay ?? 42);
@@ -118,7 +121,7 @@ export class ArpVoice {
     slot.envelope.gain.exponentialRampToValueAtTime(Math.max(MIN_GAIN, peak * 0.12), Math.max(start + 0.005, decayEnd));
     slot.envelope.gain.exponentialRampToValueAtTime(MIN_GAIN, releaseEnd);
 
-    const baseCutoff = arpCutoffHz(this.#sound.params.tone ?? 52);
+    const baseCutoff = trackedCutoffHz(arpCutoffHz(this.#sound.params.tone ?? 52), event.pitch, 72, 0.3, this.#context.sampleRate);
     const brightness = clamp(this.#sound.params.brightness ?? 58, 0, 100) / 100;
     const peakCutoff = Math.min(18_000, baseCutoff * 2 ** (brightness * (0.5 + velocity * 1.8)));
     hold(slot.filter.frequency, start);
@@ -145,7 +148,7 @@ export class ArpVoice {
     for (const slot of this.#slots) {
       set(slot.oscillatorAGain.gain, 0.82 - character * 0.28);
       set(slot.oscillatorBGain.gain, 0.025 + character ** 1.35 * 0.34);
-      set(slot.filter.frequency, arpCutoffHz(sound.params.tone ?? 52));
+      set(slot.filter.frequency, trackedCutoffHz(arpCutoffHz(sound.params.tone ?? 52), slot.pitch, 72, 0.3, this.#context.sampleRate));
       set(slot.filter.Q, 0.65 + brightness ** 2 * 1.2);
     }
   }

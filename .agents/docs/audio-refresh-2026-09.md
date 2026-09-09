@@ -37,3 +37,7 @@ The reference tests establish loudness, peak and DC bounds (plus chord mono comp
 - Production build succeeded; JavaScript is 124.64 KiB gzip against the 200 KiB budget.
 - Full `npm run verify` was not run in this refresh; the evidence above is the unit suite and targeted browser coverage.
 - Four local comparisons are under `output/playwright/audio-refresh/comparisons/`: Synth Signal, Bass Roundhouse, Chords Velvetframe and Arp Threadlight. Each plays the original phrase, one second of silence, then the revised phrase, both matched to −18 LUFS-I. These ignored WAVs are not included in Git.
+
+## Follow-up
+
+The user subsequently reported trying the refresh and authorized the [shared-space and keyboard-tracking block](audio-space-and-tracking.md). That document supersedes the effects scope above; hardware performance acceptance remains open.

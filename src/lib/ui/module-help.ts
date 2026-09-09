@@ -194,7 +194,7 @@ const SOUND_HELP: Readonly<Record<string, ModuleHelpInfo>> = {
   },
   'bass.cutoff': {
     title: 'Filter cutoff',
-    body: 'Sets the base frequency of the internal resonant low-pass filter. Note velocity and the filter envelope can open it further.',
+    body: 'Sets the base frequency of the internal resonant low-pass filter. The cutoff gently follows note pitch; velocity and the filter envelope can open it further.',
   },
   'bass.resonance': {
     title: 'Filter resonance',
@@ -258,7 +258,7 @@ const SOUND_HELP: Readonly<Record<string, ModuleHelpInfo>> = {
   },
   'synth.cutoff': {
     title: 'Synth cutoff',
-    body: 'Sets the smoothed base frequency of the internal resonant low-pass filter.',
+    body: 'Sets the smoothed base frequency of the internal resonant low-pass filter, with gentle note-pitch tracking.',
   },
   'synth.resonance': {
     title: 'Synth resonance',
@@ -326,7 +326,7 @@ const SOUND_HELP: Readonly<Record<string, ModuleHelpInfo>> = {
   },
   'chords.tone': {
     title: 'Chord tone',
-    body: 'Blends the bounded dual oscillators and sets the base low-pass cutoff. Note velocity opens each voice filter further without changing MIDI.',
+    body: 'Blends the bounded dual oscillators and sets the base low-pass cutoff. Each filter gently follows its note pitch; velocity opens it further without changing MIDI.',
   },
   'chords.attack': {
     title: 'Chord attack',
@@ -346,7 +346,7 @@ const SOUND_HELP: Readonly<Record<string, ModuleHelpInfo>> = {
   },
   'arp.tone': {
     title: 'Arp tone',
-    body: 'Sets the base cutoff of the bounded pluck voice without changing generated pitches or outgoing MIDI.',
+    body: 'Sets the base cutoff of the bounded pluck voice with gentle note-pitch tracking, without changing generated pitches or outgoing MIDI.',
   },
   'arp.brightness': {
     title: 'Arp brightness',

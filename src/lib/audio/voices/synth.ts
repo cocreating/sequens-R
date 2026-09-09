@@ -1,3 +1,4 @@
+import { trackedCutoffHz } from '../tone';
 import type { NoteEvent } from '../../core/pattern';
 import type { SoundState } from '../sound';
 
@@ -84,6 +85,7 @@ export class SynthVoice {
   readonly #dcBlocker: BiquadFilterNode;
   readonly #amplitude: GainNode;
   #sound: Readonly<SoundState>;
+  #pitch = 60;
   #gateOffTime = 0;
   #noteOffTime = 0;
 
@@ -124,6 +126,7 @@ export class SynthVoice {
   }
 
   trigger(event: NoteEvent, time: number, duration: number): void {
+    this.#pitch = event.pitch;
     const frequency = frequencyForSynthMidi(event.pitch);
     const plan = planSynthTrigger(this.#gateOffTime, time, this.#sound.params.glide ?? 12);
     for (const oscillator of this.#oscillators) {
@@ -147,7 +150,7 @@ export class SynthVoice {
     this.#amplitude.gain.linearRampToValueAtTime(peak, time + (plan.legato ? Math.min(0.018, attack) : attack));
     this.#amplitude.gain.setTargetAtTime(MIN_GAIN, noteEnd, Math.max(0.006, release / 4.6));
 
-    const baseCutoff = synthCutoffHz(this.#sound.params.cutoff ?? 62);
+    const baseCutoff = trackedCutoffHz(synthCutoffHz(this.#sound.params.cutoff ?? 62), event.pitch, 60, 0.3, this.#context.sampleRate);
     const envelope = clamp(this.#sound.params.envelope ?? 52, 0, 100) / 100;
     const peakCutoff = Math.min(18_000, baseCutoff * 2 ** (envelope * (0.6 + velocity * 1.8)));
     hold(this.#filter.frequency, time);
@@ -177,7 +180,7 @@ export class SynthVoice {
     set(this.#cleanGain.gain, 1 - shape * 0.35);
     set(this.#saturatedGain.gain, shape * 0.35);
     set(this.#secondary.detune, 3 + shape * 16);
-    set(this.#filter.frequency, synthCutoffHz(sound.params.cutoff ?? 62));
+    set(this.#filter.frequency, trackedCutoffHz(synthCutoffHz(sound.params.cutoff ?? 62), this.#pitch, 60, 0.3, this.#context.sampleRate));
     set(this.#filter.Q, 0.7 + ((sound.params.resonance ?? 24) / 100) ** 2 * 8);
   }
 

@@ -217,3 +217,5 @@ On 2026-08-31 the fifteen-project shipping catalog was rebuilt around Synth. It 
 ## September 2026 audio revision
 
 The [audio refresh](audio-refresh-2026-09.md) supersedes the original Synth timbre and trim measurements above. Shape now blends clean and saturated paths before the low-pass filter; both use matching 2× resampling. Resonance and filter-envelope ranges are gentler, and amplitude retriggers preserve the held tail. Existing preset IDs and saved parameter shapes remain compatible, with revised audible results. Final Synth references measure approximately −18 LUFS-I with unchanged peak/DC acceptance thresholds; listening approval and Android hardware measurements remain open.
+
+The [shared-space follow-up](audio-space-and-tracking.md) also adds 30% cutoff keyboard tracking around MIDI 60 to Synth. Tracking applies on note triggers and continuous Cutoff changes; the existing parameter schema and preset trims are retained.

@@ -1,3 +1,4 @@
+import { createRoomImpulse } from './reverb';
 import { presetById, type RackMixState, type SoundState } from './sound';
 
 export interface MeterReading {
@@ -74,21 +75,9 @@ export function createSoftClipCurve(character: number, length = 2_048): Float32A
 }
 
 function createProceduralImpulse(context: BaseAudioContext): AudioBuffer {
-  const durationSeconds = 1.35;
-  const length = Math.ceil(context.sampleRate * durationSeconds);
-  const impulse = context.createBuffer(2, length, context.sampleRate);
-  for (let channelIndex = 0; channelIndex < 2; channelIndex += 1) {
-    const channel = impulse.getChannelData(channelIndex);
-    let state = (0x7f4a7c15 ^ Math.imul(channelIndex + 1, 0x9e3779b9)) >>> 0;
-    for (let index = 0; index < length; index += 1) {
-      state = (Math.imul(state, 1_664_525) + 1_013_904_223) >>> 0;
-      const noise = state / 0xffff_ffff * 2 - 1;
-      const time = index / context.sampleRate;
-      const envelope = Math.exp(-time * 4.4) * (1 - Math.exp(-time * 180));
-      const diffusion = channelIndex === 0 ? 1 : index % 2 === 0 ? 0.91 : -0.91;
-      channel[index] = noise * envelope * diffusion * 0.42;
-    }
-  }
+  const channels = createRoomImpulse(context.sampleRate);
+  const impulse = context.createBuffer(2, channels[0]!.length, context.sampleRate);
+  channels.forEach((channel, index) => impulse.getChannelData(index).set(channel));
   return impulse;
 }
 
@@ -205,6 +194,7 @@ export class RackAudioGraph {
   #delayFeedbackLeft: GainNode | null = null;
   #delayFeedbackRight: GainNode | null = null;
   #delayReturn: GainNode | null = null;
+  #delayFilters: BiquadFilterNode[] = [];
   #delayPanLeft: StereoPannerNode | null = null;
   #delayPanRight: StereoPannerNode | null = null;
   #reverbReturn: GainNode | null = null;
@@ -298,11 +288,26 @@ export class RackAudioGraph {
     this.#delayReturn = new GainNode(this.#context, { gain: useInitialReturn ? mix.delayReturn / 100 : 0 });
     this.#delayPanLeft = new StereoPannerNode(this.#context, { pan: -0.72 });
     this.#delayPanRight = new StereoPannerNode(this.#context, { pan: 0.72 });
-    this.#delayBus.connect(this.#delayLeft).connect(this.#delayPanLeft).connect(this.#delayReturn);
-    this.#delayBus.connect(this.#delayRight).connect(this.#delayPanRight).connect(this.#delayReturn);
-    this.#delayLeft.connect(this.#delayFeedbackLeft).connect(this.#delayRight);
-    this.#delayRight.connect(this.#delayFeedbackRight).connect(this.#delayLeft);
+    const filteredLeft = this.#createDelayFilter(this.#delayLeft);
+    const filteredRight = this.#createDelayFilter(this.#delayRight);
+    this.#delayBus.connect(this.#delayLeft);
+    this.#delayBus.connect(this.#delayRight);
+    filteredLeft.connect(this.#delayPanLeft).connect(this.#delayReturn);
+    filteredRight.connect(this.#delayPanRight).connect(this.#delayReturn);
+    filteredLeft.connect(this.#delayFeedbackLeft).connect(this.#delayRight);
+    filteredRight.connect(this.#delayFeedbackRight).connect(this.#delayLeft);
     this.#delayReturn.connect(this.#headroom);
+  }
+
+  #createDelayFilter(source: AudioNode): BiquadFilterNode {
+    // Low/high-pass Q is expressed in dB by Web Audio: -3.01 dB gives
+    // Butterworth damping (linear Q = sqrt(1/2)), with no feedback-loop boost.
+    const dampingDb = 20 * Math.log10(Math.SQRT1_2);
+    const lowCut = new BiquadFilterNode(this.#context, { type: 'highpass', frequency: 160, Q: dampingDb });
+    const highCut = new BiquadFilterNode(this.#context, { type: 'lowpass', frequency: Math.min(4_800, this.#context.sampleRate * 0.4), Q: dampingDb });
+    source.connect(lowCut).connect(highCut);
+    this.#delayFilters.push(lowCut, highCut);
+    return highCut;
   }
 
   #ensureReverb(mix: Readonly<RackMixState>, useInitialReturn = false): void {
@@ -333,7 +338,7 @@ export class RackAudioGraph {
     for (const node of [
       this.#dryBus, this.#delayBus, this.#reverbBus, this.#delayLeft, this.#delayRight,
       this.#delayFeedbackLeft, this.#delayFeedbackRight, this.#delayPanLeft, this.#delayPanRight,
-      this.#delayReturn, this.#convolver, this.#reverbReturn,
+      this.#delayReturn, ...this.#delayFilters, this.#convolver, this.#reverbReturn,
       this.#headroom, this.#dcBlocker, this.#correctiveEq, this.#characterDry, this.#characterWetInput,
       this.#softClip, this.#characterWet, this.#limiter, this.#meter.node, this.#output, this.#meterSink,
     ]) node?.disconnect();

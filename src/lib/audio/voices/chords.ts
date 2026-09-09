@@ -1,3 +1,4 @@
+import { trackedCutoffHz } from '../tone';
 import type { NoteEvent } from '../../core/pattern';
 import type { SoundState } from '../sound';
 
@@ -78,6 +79,7 @@ export function selectChordVoiceSlot(slots: readonly ChordVoiceAllocationState[]
 }
 
 interface ChordVoiceSlot extends ChordVoiceAllocationState {
+  pitch: number;
   oscillatorA: OscillatorNode;
   oscillatorB: OscillatorNode;
   oscillatorBGain: GainNode;
@@ -138,7 +140,7 @@ export class ChordVoice {
       panner.connect(this.#chorusInput);
       oscillatorA.start();
       oscillatorB.start();
-      return { oscillatorA, oscillatorB, oscillatorBGain, filter, envelope, panner, startedAt: Number.NEGATIVE_INFINITY, attackEnd: 0, gateEnd: 0, releaseEnd: 0, peak: 0 };
+      return { pitch: 60, oscillatorA, oscillatorB, oscillatorBGain, filter, envelope, panner, startedAt: Number.NEGATIVE_INFINITY, attackEnd: 0, gateEnd: 0, releaseEnd: 0, peak: 0 };
     });
     this.#applyContinuousSound(sound, context.currentTime, false);
   }
@@ -165,7 +167,8 @@ export class ChordVoice {
     slot.envelope.gain.setValueAtTime(peak * 0.72, gateEnd);
     slot.envelope.gain.exponentialRampToValueAtTime(MIN_GAIN, releaseEnd);
 
-    const baseCutoff = chordCutoffHz(this.#sound.params.tone ?? 48);
+    const baseCutoff = trackedCutoffHz(chordCutoffHz(this.#sound.params.tone ?? 48), event.pitch, 60, 0.25, this.#context.sampleRate);
+    slot.pitch = event.pitch;
     const velocity = clamp(event.velocity / 127, 0.01, 1);
     const peakCutoff = Math.min(18_000, baseCutoff * (1.15 + velocity * 1.6));
     hold(slot.filter.frequency, start);
@@ -196,7 +199,7 @@ export class ChordVoice {
     for (let index = 0; index < this.#slots.length; index += 1) {
       const slot = this.#slots[index]!;
       set(slot.oscillatorBGain.gain, 0.035 + tone ** 1.4 * 0.31);
-      set(slot.filter.frequency, chordCutoffHz(sound.params.tone ?? 48));
+      set(slot.filter.frequency, trackedCutoffHz(chordCutoffHz(sound.params.tone ?? 48), slot.pitch, 60, 0.25, this.#context.sampleRate));
       set(slot.filter.Q, 0.65 + tone ** 2 * 0.8);
       set(slot.panner.pan, SLOT_PAN[index]! * width);
     }

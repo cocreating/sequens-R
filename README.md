@@ -4,6 +4,8 @@ sequens-R is a local-first, generative MIDI sequencer for Chromium-based browser
 
 ## Project status
 
+The [shared-space follow-up](.agents/docs/audio-space-and-tracking.md) adds filtered delay feedback, a darker stereo room tail with early reflections, and partial keyboard tracking in Synth, Bass, Chords and Arp. It retains the current controls and saved-project format.
+
 The September 2026 [audio refresh](.agents/docs/audio-refresh-2026-09.md) revises Synth, Bass, Arp and Chords with gentler filter responses, smoother envelopes and 2× oversampling in Synth/Bass. Synth Shape now also blends pre-filter saturation, with clean audio at zero. All 34 affected presets are level-calibrated; saved sessions use the revised timbres. Listening approval and physical Android performance measurements remain open.
 
 Phases 1, 2, and 4 are complete and pass their automated Definitions of Done. Phase 3 implementation and automated acceptance are also complete: Web MIDI is opt-in, routing is per module, notes and 24 PPQ clock use absolute timestamps, and the app exports SMF Type 1, offline WAV mixes, and zipped WAV stems. Physical 10-minute clock/jitter measurement and three-DAW import checks remain before the Phase 3 gate can be marked accepted.

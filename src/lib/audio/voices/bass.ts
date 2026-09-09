@@ -1,3 +1,4 @@
+import { trackedCutoffHz } from '../tone';
 import type { NoteEvent } from '../../core/pattern';
 import type { SoundState } from '../sound';
 
@@ -77,6 +78,7 @@ export class BassVoice {
   readonly #dcBlocker: BiquadFilterNode;
   readonly #amplitude: GainNode;
   #sound: Readonly<SoundState>;
+  #pitch = 36;
   #gateOffTime = 0;
   #noteOffTime = 0;
 
@@ -118,6 +120,7 @@ export class BassVoice {
   }
 
   trigger(event: NoteEvent, time: number, duration: number): void {
+    this.#pitch = event.pitch;
     const frequency = frequencyForBassMidi(event.pitch);
     const plan = planBassTrigger(this.#gateOffTime, time, this.#sound.params.glide ?? 12);
     for (const oscillator of this.#oscillators) {
@@ -139,7 +142,7 @@ export class BassVoice {
     this.#amplitude.gain.linearRampToValueAtTime(peakGain, time + (plan.retrigger ? 0.006 : 0.012));
     this.#amplitude.gain.setTargetAtTime(MIN_GAIN, noteEnd, 0.014);
 
-    const baseCutoff = bassCutoffHz(this.#sound.params.cutoff ?? 58);
+    const baseCutoff = trackedCutoffHz(bassCutoffHz(this.#sound.params.cutoff ?? 58), event.pitch, 36, 0.25, this.#context.sampleRate);
     const envelopeAmount = (this.#sound.params.envelope ?? 46) / 100;
     const peakCutoff = Math.min(18_000, baseCutoff * 2 ** (envelopeAmount * (0.8 + velocity * 2.2)));
     hold(this.#filter.frequency, time);
@@ -168,7 +171,7 @@ export class BassVoice {
       else param.setValueAtTime(value, time);
     };
     set(this.#subGain.gain, (sound.params.sub ?? 35) / 100 * 0.72);
-    set(this.#filter.frequency, bassCutoffHz(sound.params.cutoff ?? 58));
+    set(this.#filter.frequency, trackedCutoffHz(bassCutoffHz(sound.params.cutoff ?? 58), this.#pitch, 36, 0.25, this.#context.sampleRate));
     set(this.#filter.Q, 0.7 + ((sound.params.resonance ?? 18) / 100) ** 2 * 9);
     const drive = clamp(sound.params.drive ?? 0, 0, 100) / 100;
     set(this.#dryGain.gain, Math.cos(drive * Math.PI / 2));

@@ -229,13 +229,26 @@
   .root-option-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); }
   .scale-option-grid { grid-template-columns: repeat(auto-fit, minmax(8rem, 1fr)); }
   .transport-option-grid button { min-width: 0; font-family: var(--font-data); }
-  .tempo-panel-controls { display: grid; grid-template-columns: minmax(8rem, 1fr) var(--touch-target); gap: var(--space-4); align-items: center; }
-  .tempo-number-field { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: var(--space-1) var(--space-2); align-items: center; }
-  .tempo-number-field label { grid-column: 1 / -1; color: var(--color-text-muted); font-size: 0.68rem; letter-spacing: 0.05em; text-transform: uppercase; }
-  .tempo-number-field input { width: 100%; min-width: 0; appearance: textfield; font-family: var(--font-data); font-variant-numeric: tabular-nums; text-align: center; }
+  .tempo-popover { width: min(25rem, calc(100vw - 1rem)); padding: var(--space-4); background: var(--grad-chrome); }
+  .tempo-panel-controls { display: grid; gap: var(--space-4); }
+  .tempo-readout { display: grid; grid-template-columns: var(--touch-target) minmax(0, 1fr) var(--touch-target); align-items: center; gap: var(--space-2); padding: var(--space-4) var(--space-3); border: 1px solid var(--color-structure); border-radius: var(--radius-well); background: var(--n-825); box-shadow: var(--well-md); }
+  .tempo-step { padding: 0; min-width: var(--touch-target); min-height: var(--touch-target); font: 400 1.5rem/1 var(--font-data); }
+  .tempo-number-field { display: grid; justify-items: center; min-width: 0; }
+  .tempo-number-field label { color: var(--text-1); font: 500 0.6rem/1.4 var(--font-data); letter-spacing: 0.08em; text-transform: uppercase; text-align: center; }
+  .tempo-number-field input { width: 100%; min-width: 0; min-height: 5rem; padding: var(--space-2) 0; border: 0; border-radius: var(--radius-btn); background: transparent; box-shadow: none; appearance: textfield; color: var(--signal); font: 500 clamp(2.5rem, 10vw, 3.5rem)/1 var(--font-data); font-variant-numeric: tabular-nums; text-align: center; }
   .tempo-number-field input::-webkit-inner-spin-button, .tempo-number-field input::-webkit-outer-spin-button { appearance: none; margin: 0; }
-  .tempo-number-field span { color: var(--color-text-muted); font: 0.75rem var(--font-data); }
-  .tempo-panel-controls input[type="range"] { width: var(--touch-target); height: 10rem; min-height: 10rem; margin: 0; padding: 0; background: transparent; writing-mode: vertical-lr; direction: rtl; cursor: ns-resize; }
+  .tempo-number-field span { color: var(--text-1); font: 0.65rem var(--font-data); letter-spacing: 0.18em; }
+  .tempo-range-field { display: grid; }
+  .tempo-panel-controls input[type="range"] { width: 100%; min-width: 0; height: var(--touch-target); margin: 0; padding: 0; background: transparent; accent-color: var(--signal); cursor: ew-resize; }
+  .tempo-range-labels { display: flex; justify-content: space-between; color: var(--text-1); font: 0.65rem var(--font-data); }
+  .tempo-actions { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 2fr) minmax(0, 1fr); gap: var(--space-2); }
+  .tempo-actions button { display: flex; flex-direction: column; justify-content: center; align-items: center; gap: var(--space-1); min-width: 0; min-height: 3.5rem; padding: var(--space-2); font: 600 0.95rem var(--font-data); }
+  .tempo-actions button span { color: var(--text-1); font-size: 0.6rem; font-weight: 400; }
+  .tempo-actions .tempo-tap { flex-direction: row; gap: var(--space-2); border: 1px solid var(--signal); background: var(--signal-wash); color: var(--signal); font-size: 0.75rem; }
+  .tempo-actions .tempo-tap:active { background: var(--signal); color: var(--n-825); }
+  .tempo-tap .icon { width: 1rem; height: 1rem; }
+  .tempo-hint { margin: 0; color: var(--text-1); font-size: 0.7rem; text-align: center; }
+
   .hardware-panel { display: grid; gap: var(--space-3); margin-block-start: var(--space-3); padding: var(--space-3); border: 0; border-radius: var(--radius-btn); background: var(--n-700); }
   .desktop-studio-panel { display: grid; gap: var(--space-3); margin-block-start: var(--space-3); padding: var(--space-3); border: 0; border-radius: var(--radius-btn); background: var(--n-700); }
   .audio-output-control { display: grid; grid-template-columns: auto minmax(12rem, 1fr) auto; gap: var(--space-2); align-items: center; }

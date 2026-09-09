@@ -9,7 +9,7 @@ Phase 6 implementation and evidence are recorded separately in `phase-6-mobile-s
 ## Delivered
 
 - Version 0.1.0 keeps one coherent header DOM/focus order but now groups it by intent: Play/Pause and Stop lead the playback actions, TAB/Tempo/Key form transport, and Workspace/Mixer/Add Module/Random/Share/Help form utilities. TAB acts immediately; Tempo opens a native top-layer whole-number BPM editor/vertical slider, while Key opens one persistent combined panel containing direct root-note and scale option grids. Selecting either musical value leaves the panel open so both can be adjusted in one interaction. Each compact trigger retains an explicit value-aware accessible name.
-- Tap BPM averages up to six valid taps, resets after intervals outside the supported 20–300 BPM range, and writes a whole-number tempo. The Tempo panel exposes both a labelled number input and a 20–300 native vertical range control. Keyboard, pointer, and touch access do not depend on hover, and manual entry also writes whole values.
+- Tap BPM averages up to six valid taps, resets after intervals outside the supported 20–300 BPM range, and writes a whole-number tempo. The Tempo panel exposes a prominent labelled number input, a native horizontal 20–300 range, ±1 buttons, half/double actions, and an in-panel Tap tempo button. Keyboard, pointer, and touch access do not depend on hover, and manual entry also writes whole values.
 - Pause preserves the current transport beat, freezes the header/grid/piano playheads on it, and clears scheduled internal/MIDI events; Play continues from that beat while Stop resets to zero and hides the playheads.
 - Responsive branding that shows `Local generative MIDI`, a build-derived current-version badge, and `sequens-R` on desktop, then reduces to `s-R` without the subtext on mobile.
 - Mobile critical path with the rack directly after the sticky header controls and Workspace removed from document flow.
@@ -82,3 +82,9 @@ performance mix evidence: 5 modules −15.20 LUFS-I / −2.68 dBTP; 14 modules �
 ```
 
 Plan A mobile regression on 2026-08-31 passes 130 unit tests across 19 files, the production PWA build at 119.73 KiB initial JavaScript gzip against the 200 KiB budget, and all 58 Playwright checks. Before/after evidence and the implemented mobile contract are indexed in `mobile-optimization-audit/README.md`.
+
+## Tempo panel refinement — 2026-09-10
+
+The Tempo popover now pairs a large editable BPM readout with ±1 buttons, a horizontal 20–300 range, half/double actions, and an in-panel Tap tempo button. Half/double actions disable when their result would exceed the supported range. Numeric edits normalize on blur or Enter; empty input restores the current tempo. Each button action ends its undo group. The compact header stays unchanged. This supersedes the previous vertical tempo-slider layout.
+
+Validation for this refinement: Svelte/TypeScript reports zero errors and warnings; 8 existing Phase 5 browser checks and 2 dedicated tempo checks pass; 12 targeted tap-tempo and persistence unit tests pass. The production build passes with 125.67 KiB gzip initial JavaScript against the 200 KiB budget. Dedicated browser checks cover 1440 px desktop and 360 px mobile layouts, numeric normalization, range boundaries, half/double actions, Tap tempo access, Escape dismissal and focus restoration, horizontal overflow, and serious/critical accessibility violations. Local visual evidence: `output/playwright/tempo-1440.png` and `output/playwright/tempo-360.png`. This was targeted validation, not a new full-suite run.

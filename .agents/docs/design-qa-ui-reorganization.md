@@ -67,3 +67,9 @@ Primary interactions tested: visible TAB tap-tempo with whole-number output, num
 Console errors checked: page-error assertions pass in the critical and desktop module Chrome flows; the complete automated suite passed before handoff.
 
 final result: passed
+
+## Tempo panel follow-up — 2026-09-10
+
+The former vertical tempo slider is superseded by a horizontal range beneath a large BPM readout. The panel adds ±1 buttons, half/double actions with disabled boundaries, and Tap tempo. The compact header remains unchanged.
+
+Targeted regression passed: 8 Phase 5 browser checks, 2 tempo checks at 1440 px and 360 px, 12 tap-tempo/persistence unit tests, Svelte/TypeScript diagnostics, production build, and bundle budget (125.67 / 200 KiB gzip). Tempo checks exercise editing, empty/out-of-range normalization, disabled boundaries, half/double changes, tap access, Escape and focus restoration, overflow, and absence of serious/critical accessibility violations in the panel. Mobile screenshot inspected; local captures are `output/playwright/tempo-1440.png` and `output/playwright/tempo-360.png`. The full acceptance suite was not rerun for this refinement.

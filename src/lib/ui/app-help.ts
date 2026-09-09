@@ -94,7 +94,7 @@ const APP_HELP: Readonly<Record<string, AppHelpInfo>> = {
   },
   tempo: {
     title: 'Tempo',
-    body: 'Opens a floating panel for setting the shared transport speed from 20 to 300 whole beats per minute with a number field or vertical slider.',
+    body: 'Opens a floating panel for setting the shared transport speed from 20 to 300 whole beats per minute with a number field, slider, or precise ±1 buttons. Halve or double the tempo, or tap a steady rhythm.',
   },
   key: {
     title: 'Root and scale',

@@ -208,8 +208,8 @@ test.describe('Phase 5 polish', () => {
     await tempoTrigger.click();
     const tempo = page.locator('#tempo');
     await expect(tempo).toHaveAttribute('step', '1');
-    await expect(page.getByRole('button', { name: 'Decrease BPM' })).toHaveCount(0);
-    await expect(page.getByRole('button', { name: 'Increase BPM' })).toHaveCount(0);
+    await expect(page.getByRole('button', { name: 'Decrease BPM' })).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Increase BPM' })).toBeVisible();
     const tempoSlider = page.getByRole('slider', { name: 'Adjust BPM' });
     await expect(tempoSlider).toBeVisible();
     await tempoSlider.focus();

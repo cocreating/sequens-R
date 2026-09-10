@@ -12,10 +12,10 @@ Every rack module owns:
 
 - a stable ID, editable name, module color, collapse/full-width UI state, mute, solo, monitor, internal level, MIDI route, and eight pattern slots;
 - a deterministic uint32 seed and quantized generator parameters;
-- mutation state with four intensities, scheduled mutation, and one-step revert;
+- mutation state with four bounded intensities plus full Random, scheduled mutation, and one-step revert;
 - a generated or manually authored `Pattern` expressed in sixteenth-note steps;
 - a versioned `SoundState` containing a released preset ID, quantized sound macros, panorama, and shared delay/reverb sends;
-- project persistence through schema 7. Compact links use patch schema 6, retain additive patch-schema-4/5 decoding, and deliberately exclude Piano, recorded CC automation, and device-specific MIDI routes.
+- project persistence through schema 8. Compact links use patch schema 7, retain additive patch-schema-4/5/6 decoding, and deliberately exclude Piano, recorded CC automation, and device-specific MIDI routes.
 
 The following invariants apply to every future module improvement:
 
@@ -51,8 +51,9 @@ Cross-module work should generally happen in this order:
 ### Released contract
 
 - Generator: six deterministic styles — Four, Broken, Latin, Electro, Half-time, and Odd — over 16 or 32 steps.
-- Generator controls: Steps, Style, Swing, and Humanize. Eight hidden uint32 lane masks plus an override bitset persist step edits.
+- Generator controls: Steps, Style, Swing, and Humanize. Eight hidden uint32 lane masks plus an override bitset persist step edits. A hidden mutation-depth value reproduces the selected level in projects and compact links.
 - Event model: eight lanes mapped from MIDI notes 36–43, with deterministic velocity/timing variation and direct step toggling.
+- Mutation: one click on levels 1–4 toggles 1/3/6/10 deterministic cells per 16-step bar, scales to 2/6/12/20 over 32 steps, preserves foundational kick/snare downbeats, and excludes every manually overridden lane. Random fully reshuffles generated lanes while retaining manual overrides.
 - Sound engine: `ProceduralDrumVoice`; eight preallocated lane buses and two deterministic rendered buffer variants per lane. Triggering creates only the required one-shot buffer source.
 - Sound controls: Tone, Punch, Decay, Pan, Delay send, and Reverb send.
 - Released kits: Foundation, Fracture, Solar, Voltage, Weight, and Tilt.
@@ -252,6 +253,7 @@ Cross-module work should generally happen in this order:
 - Generator: three independent Bjorklund rings. Each ring owns Steps (2–16), Hits (0–16, clamped to its step count), Rotation, and MIDI Note.
 - MIDI channels: Together uses the module channel; Separate adds channel offsets 0–2.
 - Event lanes preserve ring identity and independent lane lengths.
+- Mutation: level 1 rotates one ring, level 2 rotates all rings, level 3 also changes their hit counts, and level 4 regenerates ring lengths, hits, and rotations. Random performs the same full structural regeneration from a fresh seed; every result remains reversible.
 - Sound engine: exactly three persistent tuned-percussion chains with carrier, overtone, FM modulator, filter, envelope, and panner. Active-ring retriggers use a 2.5 ms crossfade.
 - Sound controls: Tone, Decay, Spread, Pan, and sends.
 - Released palettes: Orbit, Shards, Cairn, Circuit, Tide, and Skein.

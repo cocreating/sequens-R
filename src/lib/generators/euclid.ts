@@ -1,4 +1,5 @@
 import type { Generator, ParamSchema, Pattern } from '../core/pattern';
+import { sfc32 } from '../core/rng';
 import { mutationSeed, sortedPattern } from './shared';
 
 export interface EuclidParams {
@@ -58,6 +59,33 @@ export function bjorklund(steps: number, hits: number, rotation = 0): readonly b
   return aligned.map((_, index) => aligned[(index - offset + normalizedSteps) % normalizedSteps]!);
 }
 
+function differentInteger(current: number, min: number, max: number, random: () => number): number {
+  const size = max - min + 1;
+  const normalized = Math.max(min, Math.min(max, Math.round(current)));
+  return min + ((normalized - min + 1 + Math.floor(random() * (size - 1))) % size);
+}
+
+export function createEuclidMutationParams(
+  seed: number,
+  intensity: 1 | 2 | 3 | 4 | 5,
+  params: EuclidParams | Readonly<Record<string, number>>,
+): EuclidParams {
+  const next = { ...euclidGenerator.defaults, ...params };
+  const random = sfc32((seed ^ Math.imul(intensity, 0x9e3779b9)) >>> 0);
+  const rings = intensity === 1 ? [1 + Math.floor(random() * 3)] : [1, 2, 3];
+
+  for (const ring of rings) {
+    const stepsKey = `steps${ring}` as 'steps1' | 'steps2' | 'steps3';
+    const hitsKey = `hits${ring}` as 'hits1' | 'hits2' | 'hits3';
+    const rotationKey = `rotation${ring}` as 'rotation1' | 'rotation2' | 'rotation3';
+    if (intensity >= 4) next[stepsKey] = differentInteger(next[stepsKey], 2, 16, random);
+    const steps = next[stepsKey];
+    if (intensity >= 3) next[hitsKey] = differentInteger(next[hitsKey], 1, Math.max(1, steps - 1), random);
+    next[rotationKey] = differentInteger(next[rotationKey] % steps, 0, steps - 1, random);
+  }
+  return next;
+}
+
 export const euclidGenerator: Generator<EuclidParams> = {
   id: 'euclid',
   defaults: {
@@ -85,6 +113,7 @@ export const euclidGenerator: Generator<EuclidParams> = {
     return { ...pattern, laneLengths: rings.map(({ steps }) => steps) };
   },
   mutate(_base, seed, intensity, params, context) {
-    return this.generate(mutationSeed(seed, intensity), params, context);
+    const nextSeed = mutationSeed(seed, intensity);
+    return this.generate(nextSeed, createEuclidMutationParams(nextSeed, intensity, params), context);
   },
 };

@@ -44,6 +44,7 @@
     toSoundSnapshot,
     toShareableRack,
     toggleDrumStep,
+    type MutationIntensity,
     type RackModule,
     type RackState,
   } from './lib/state/rack';
@@ -673,9 +674,9 @@
     status = `Slot ${index + 1} selected`;
   }
 
-  function mutate(id: string): void {
-    updateModule(id, mutateModule);
-    status = 'Pattern mutated';
+  function mutate(id: string, intensity: MutationIntensity): void {
+    updateModule(id, (module) => mutateModule(setMutationIntensity(module, intensity)));
+    status = intensity === 5 ? 'Pattern randomized' : `Pattern mutated · Level ${intensity}`;
   }
 
   function revert(id: string): void {
@@ -1240,9 +1241,8 @@
           onseed={(seed) => setSeed(module.id, seed)}
           oncopyseed={() => copySeed(module.seed)}
           onslot={(index) => selectSlot(module.id, index)}
-          onmutate={() => mutate(module.id)}
+          onmutate={(intensity) => mutate(module.id, intensity)}
           onrevert={() => revert(module.id)}
-          onintensity={(intensity) => updateModule(module.id, (current) => setMutationIntensity(current, intensity))}
           onschedule={(on, everyNLoops) => updateModule(module.id, (current) => setMutationSchedule(current, on, everyNLoops))}
           onstep={(lane, step) => updateModule(module.id, (current) => toggleDrumStep(current, rack.key, lane, step))}
           onpattern={(pattern) => setPattern(module.id, pattern)}

@@ -251,7 +251,7 @@ test.describe('Phase 4 desktop studio', () => {
     await expect(help.getByRole('heading')).toHaveText('Steps');
     await expect(help).toContainText('16 or 32 sixteenth-note steps');
 
-    await drums.getByLabel('Mutation').focus();
+    await drums.getByRole('button', { name: 'Mutate Drums, level 2' }).focus();
     await expect(help.getByRole('heading')).toHaveText('Mutation level');
 
     await drums.locator('.module-menu > summary').click();

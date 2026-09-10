@@ -21,7 +21,7 @@ test('the mobile critical path loads, plays, changes, shares, and reopens', asyn
   await expect(page.locator('.scheduler-jitter')).toContainText(/Scheduler jitter \d+\.\d{3} ms σ/);
 
   await page.getByRole('button', { name: 'Workspace', exact: true }).click();
-  await page.getByRole('button', { name: 'Randomize' }).click();
+  await page.getByRole('button', { name: 'Randomize', exact: true }).click();
   await page.getByRole('button', { name: 'Close workspace' }).click();
   const density = page.getByLabel('Density');
   await density.fill('72');

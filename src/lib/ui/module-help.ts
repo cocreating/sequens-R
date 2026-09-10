@@ -80,11 +80,11 @@ const CONTROL_HELP: Readonly<Record<string, ModuleHelpInfo>> = {
   },
   'mutation-intensity': {
     title: 'Mutation level',
-    body: 'Controls how far Mutate moves from the current pattern. Level 1 is subtle; Level 4 makes the broadest change.',
+    body: 'Levels 1–4 mutate immediately, from subtle to broad. Random fully regenerates the pattern. Auto Mutate reuses the last choice.',
   },
   mutate: {
     title: 'Mutate',
-    body: 'Creates a deterministic variation of the current pattern using the selected mutation level.',
+    body: 'Click a numbered level to make that mutation immediately, or Random for a complete fresh variation. The result remains repeatable from its saved seed.',
   },
   revert: {
     title: 'Revert mutation',

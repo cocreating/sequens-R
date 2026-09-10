@@ -138,7 +138,7 @@ De principio a fin, en un móvil, **en menos de diez segundos y con un solo perm
 | RF-012 | Añadir / duplicar / borrar módulos **con el transporte en marcha** | Ninguna de las tres operaciones produce un click, un corte ni una nota colgada en los demás módulos |
 | RF-013 | Cada módulo tiene destino MIDI propio (puerto + canal 1–16). No existe salida global | Dos módulos pueden apuntar a puertos distintos simultáneamente |
 | RF-014 | Cada módulo tiene su propia semilla, visible y editable/copiable | Introducir una semilla conocida reproduce el patrón exacto |
-| RF-015 | `Random` genera un patrón nuevo (nueva semilla). `Mutate` evoluciona el actual con intensidad 1–4 cada N loops | RF-015a: `Revert` devuelve el patrón pre-mutación idéntico (test de igualdad profunda) |
+| RF-015 | Cada módulo generativo ofrece acciones directas de mutación 1–4 y `Random` para regeneración total; un toque aplica el cambio y la última opción también gobierna Auto Mutate cada N loops | RF-015a: `Revert` devuelve el patrón pre-mutación idéntico (test de igualdad profunda) |
 | RF-016 | Solo/mute: `S` aísla; `M` detiene el módulo. En módulos de control (sin notas) `M` corta el envío | Activar mute con notas sonando envía note-off, no deja notas colgadas |
 
 ### 2.5 Módulos — alcance por superficie

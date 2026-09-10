@@ -1,7 +1,7 @@
 <script lang="ts">
   import { dragHandle } from 'svelte-dnd-action';
   import { GENERATORS } from '../generators';
-  import { chordEventsForModule, modulePattern, pianoEditorPattern, type RackModule } from '../state/rack';
+  import { chordEventsForModule, modulePattern, pianoEditorPattern, type MutationIntensity, type RackModule } from '../state/rack';
   import { isControlModule, type MusicalKey, type NoteEvent, type Pattern } from '../core/pattern';
   import Knob from './Knob.svelte';
   import StepGrid from './StepGrid.svelte';
@@ -28,9 +28,8 @@
     onseed: (seed: number) => void;
     oncopyseed: () => void;
     onslot: (index: number) => void;
-    onmutate: () => void;
+    onmutate: (intensity: MutationIntensity) => void;
     onrevert: () => void;
-    onintensity: (intensity: 1 | 2 | 3 | 4) => void;
     onschedule: (on: boolean, everyNLoops: number) => void;
     onstep: (lane: number, step: number) => void;
     onduplicate: () => void;
@@ -45,7 +44,8 @@
     onclearautomation: () => void;
   }
 
-  let { module, musicalKey, bpm, playheadBeat, playing, desktopSurface, onpatch, onparam, onparamcommit, onsoundparam, onsoundpreset, onseed, oncopyseed, onslot, onmutate, onrevert, onintensity, onschedule, onstep, onduplicate, onmove, ondelete, rackModules = [], midiOutputs = [], onexportmidi, onpattern, onpianoaudition, onautomation, onclearautomation }: Props = $props();
+  let { module, musicalKey, bpm, playheadBeat, playing, desktopSurface, onpatch, onparam, onparamcommit, onsoundparam, onsoundpreset, onseed, oncopyseed, onslot, onmutate, onrevert, onschedule, onstep, onduplicate, onmove, ondelete, rackModules = [], midiOutputs = [], onexportmidi, onpattern, onpianoaudition, onautomation, onclearautomation }: Props = $props();
+  const MUTATION_LEVELS = [1, 2, 3, 4] as const;
   let pattern = $derived(module.type === 'piano' ? pianoEditorPattern(module) : modulePattern(module, musicalKey, rackModules));
   let pianoHarmonySources = $derived(rackModules
     .filter((candidate) => candidate.type === 'chords')
@@ -239,12 +239,29 @@
               <button type="button" aria-label={`${module.name} slot ${index + 1}`} aria-pressed={module.activeSlot === index} onclick={() => onslot(index)}>{index + 1}</button>
             {/each}
           </div>
-          <label for={`${module.id}-mutation-intensity`} data-help-key="mutation-intensity">Mutation</label>
-          <select id={`${module.id}-mutation-intensity`} data-help-key="mutation-intensity" value={module.mutation.intensity} onchange={(event) => onintensity(Number(event.currentTarget.value) as 1 | 2 | 3 | 4)}>
-            {#each [1, 2, 3, 4] as intensity (intensity)}<option value={intensity}>Level {intensity}</option>{/each}
-          </select>
-          <button type="button" data-help-key="mutate" onclick={onmutate}>Mutate</button>
-          <button type="button" data-help-key="revert" onclick={onrevert} disabled={module.mutation.revert === null}>Revert</button>
+          <div class="mutation-control" data-help-key="mutate">
+            <span class="mutation-control-label">Mutate</span>
+            <div class="mutation-levels" data-help-key="mutation-intensity" role="group" aria-label={`${module.name} mutation strength`}>
+              {#each MUTATION_LEVELS as intensity (intensity)}
+                <button
+                  type="button"
+                  aria-label={`Mutate ${module.name}, level ${intensity}`}
+                  aria-pressed={module.mutation.intensity === intensity}
+                  title={`Level ${intensity}`}
+                  onclick={() => onmutate(intensity)}
+                >{intensity}</button>
+              {/each}
+              <button
+                type="button"
+                class="random-mutation"
+                aria-label={`Randomize ${module.name} pattern`}
+                aria-pressed={module.mutation.intensity === 5}
+                title="Completely regenerate the pattern"
+                onclick={() => onmutate(5)}
+              >Random</button>
+            </div>
+            <button class="mutation-revert" type="button" data-help-key="revert" onclick={onrevert} disabled={module.mutation.revert === null}>Revert</button>
+          </div>
         </div>
       {/if}
       {#if module.type === 'piano'}

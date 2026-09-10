@@ -1,5 +1,5 @@
 {
-  "schemaVersion": 7,
+  "schemaVersion": 8,
   "id": "demo-project-jack-ledger",
   "name": "Jack Ledger",
   "racks": [
@@ -32,7 +32,8 @@
               "lane4": 269488144,
               "lane5": 0,
               "lane6": 0,
-              "lane7": 0
+              "lane7": 0,
+              "mutationDepth": 0
             },
             "slots": [
               {
@@ -50,7 +51,8 @@
                   "lane4": 269488144,
                   "lane5": 0,
                   "lane6": 0,
-                  "lane7": 0
+                  "lane7": 0,
+                  "mutationDepth": 0
                 },
                 "handEdited": false,
                 "pattern": null
@@ -70,7 +72,8 @@
                   "lane4": 269488144,
                   "lane5": 0,
                   "lane6": 0,
-                  "lane7": 0
+                  "lane7": 0,
+                  "mutationDepth": 0
                 },
                 "handEdited": false,
                 "pattern": null
@@ -90,7 +93,8 @@
                   "lane4": 0,
                   "lane5": 0,
                   "lane6": 0,
-                  "lane7": 0
+                  "lane7": 0,
+                  "mutationDepth": 0
                 },
                 "handEdited": false,
                 "pattern": null
@@ -110,7 +114,8 @@
                   "lane4": 269488144,
                   "lane5": 0,
                   "lane6": 0,
-                  "lane7": 0
+                  "lane7": 0,
+                  "mutationDepth": 0
                 },
                 "handEdited": false,
                 "pattern": null
@@ -130,7 +135,8 @@
                   "lane4": 269488144,
                   "lane5": 0,
                   "lane6": 0,
-                  "lane7": 0
+                  "lane7": 0,
+                  "mutationDepth": 0
                 },
                 "handEdited": false,
                 "pattern": null
@@ -150,7 +156,8 @@
                   "lane4": 269488144,
                   "lane5": 0,
                   "lane6": 0,
-                  "lane7": 0
+                  "lane7": 0,
+                  "mutationDepth": 0
                 },
                 "handEdited": false,
                 "pattern": null
@@ -170,7 +177,8 @@
                   "lane4": 0,
                   "lane5": 0,
                   "lane6": 0,
-                  "lane7": 0
+                  "lane7": 0,
+                  "mutationDepth": 0
                 },
                 "handEdited": false,
                 "pattern": null
@@ -190,7 +198,8 @@
                   "lane4": 269488144,
                   "lane5": 0,
                   "lane6": 0,
-                  "lane7": 0
+                  "lane7": 0,
+                  "mutationDepth": 0
                 },
                 "handEdited": false,
                 "pattern": null

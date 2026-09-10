@@ -13,7 +13,7 @@ import {
 } from '../state/rack';
 import { normalizeModuleColor } from '../state/module-color';
 
-export const PROJECT_SCHEMA_VERSION = 7;
+export const PROJECT_SCHEMA_VERSION = 8;
 export const DEFAULT_PROJECT_NAME = 'New Project';
 const LEGACY_DEFAULT_PROJECT_NAME = 'Untitled Project';
 
@@ -104,7 +104,7 @@ function normalizeSlot(value: unknown, type: RackModule['type']): PatternSlot {
 function normalizeMutation(value: unknown, type: RackModule['type']): MutationState {
   if (!isRecord(value)) return { on: false, intensity: 2, everyNLoops: 1, revert: null };
   const intensity = value.intensity;
-  if (intensity !== 1 && intensity !== 2 && intensity !== 3 && intensity !== 4) throw new RangeError('Mutation intensity must be 1 to 4.');
+  if (intensity !== 1 && intensity !== 2 && intensity !== 3 && intensity !== 4 && intensity !== 5) throw new RangeError('Mutation intensity must be 1 to 5.');
   const everyNLoops = value.everyNLoops === undefined ? 1 : expectNumber(value.everyNLoops, 'Mutation loop interval');
   if (!Number.isInteger(everyNLoops) || everyNLoops < 1 || everyNLoops > 16) throw new RangeError('Mutation loop interval must be 1 to 16.');
   return { on: Boolean(value.on), intensity, everyNLoops, revert: value.revert === null || value.revert === undefined ? null : normalizeSlot(value.revert, type) };
@@ -233,8 +233,8 @@ function migrateSingleRackProject(value: Record<string, unknown>): ProjectDocume
 export function migrateProject(value: unknown): ProjectDocument {
   if (!isRecord(value)) throw new TypeError('Project file must contain an object.');
   if (value.schemaVersion === 0) return migrateSingleRackProject(value);
-  if (value.schemaVersion !== 1 && value.schemaVersion !== 2 && value.schemaVersion !== 3 && value.schemaVersion !== 4 && value.schemaVersion !== 5 && value.schemaVersion !== 6 && value.schemaVersion !== PROJECT_SCHEMA_VERSION) throw new RangeError(`Unsupported project schema version ${String(value.schemaVersion)}.`);
-  const hasReleasedSound = value.schemaVersion === 4 || value.schemaVersion === 5 || value.schemaVersion === 6 || value.schemaVersion === PROJECT_SCHEMA_VERSION;
+  if (value.schemaVersion !== 1 && value.schemaVersion !== 2 && value.schemaVersion !== 3 && value.schemaVersion !== 4 && value.schemaVersion !== 5 && value.schemaVersion !== 6 && value.schemaVersion !== 7 && value.schemaVersion !== PROJECT_SCHEMA_VERSION) throw new RangeError(`Unsupported project schema version ${String(value.schemaVersion)}.`);
+  const hasReleasedSound = value.schemaVersion === 4 || value.schemaVersion === 5 || value.schemaVersion === 6 || value.schemaVersion === 7 || value.schemaVersion === PROJECT_SCHEMA_VERSION;
   if (!Array.isArray(value.racks) || value.racks.length < 1) throw new RangeError('A project must contain at least one rack.');
   const racks = value.racks.map((entry): ProjectRack => {
     if (!isRecord(entry)) throw new TypeError('Project rack must be an object.');

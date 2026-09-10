@@ -4,6 +4,8 @@ import { normalizeRack } from '../share/codec';
 import type { ShareableRack } from '../share/types';
 import type { EngineSnapshot } from '../audio/types';
 import { mutationSeed } from '../generators/shared';
+import { createDrumMutation } from '../generators/drums';
+import { createEuclidMutationParams } from '../generators/euclid';
 import type { ProjectScene } from '../project/model';
 import {
   createDefaultSound,
@@ -31,10 +33,12 @@ export interface CcAutomationPoint {
 
 export interface MutationState {
   on: boolean;
-  intensity: 1 | 2 | 3 | 4;
+  intensity: MutationIntensity;
   everyNLoops: number;
   revert: PatternSlot | null;
 }
+
+export type MutationIntensity = 1 | 2 | 3 | 4 | 5;
 
 export type RackModule = {
   id: string;
@@ -159,7 +163,7 @@ export function setModuleParams(module: RackModule, params: NumericParams): Rack
   return module.type === 'cc' && module.automation.length > 0 ? setCcAutomation(updated, module.automation) : updated;
 }
 
-export function setMutationIntensity(module: RackModule, intensity: 1 | 2 | 3 | 4): RackModule {
+export function setMutationIntensity(module: RackModule, intensity: MutationIntensity): RackModule {
   return { ...module, mutation: { ...module.mutation, intensity } };
 }
 
@@ -168,9 +172,45 @@ export function setMutationSchedule(module: RackModule, on: boolean, everyNLoops
   return { ...module, mutation: { ...module.mutation, on, everyNLoops: normalizedLoops } };
 }
 
+function generatedPattern(module: RackModule, seed: number, params: NumericParams): Pattern {
+  return GENERATORS[module.type].generate(seed, params, {
+    key: { root: 0, scale: 'major' },
+    bars: Math.max(1, params.bars ?? 1),
+  });
+}
+
+function fullyRandomSeed(module: RackModule, params: NumericParams): number {
+  const currentPattern = JSON.stringify(generatedPattern(module, module.seed, module.params));
+  for (let attempt = 0; attempt < 32; attempt += 1) {
+    const seed = randomSeed();
+    if (seed !== module.seed && JSON.stringify(generatedPattern(module, seed, params)) !== currentPattern) return seed;
+  }
+  for (let offset = 1; offset <= 1024; offset += 1) {
+    const seed = (module.seed + offset) >>> 0;
+    if (JSON.stringify(generatedPattern(module, seed, params)) !== currentPattern) return seed;
+  }
+  return (module.seed + 1) >>> 0;
+}
+
 export function mutateModule(module: RackModule): RackModule {
   const revert = cloneSlot(module.slots[module.activeSlot]!);
-  const mutated = setModuleSeed(module, mutationSeed(module.seed, module.mutation.intensity));
+  let mutated: RackModule;
+  if (module.type === 'euclid') {
+    const candidateSeed = module.mutation.intensity === 5 ? randomSeed() : mutationSeed(module.seed, module.mutation.intensity);
+    const seed = candidateSeed === module.seed ? (candidateSeed + 1) >>> 0 : candidateSeed;
+    const params: NumericParams = { ...createEuclidMutationParams(seed, module.mutation.intensity, module.params) };
+    mutated = setModuleParams(setModuleSeed(module, seed), params);
+  } else if (module.mutation.intensity === 5) {
+    const params = module.type === 'drums' ? { ...module.params, mutationDepth: 5 } : module.params;
+    mutated = setModuleParams(setModuleSeed(module, fullyRandomSeed(module, params)), params);
+  } else if (module.type === 'drums') {
+    const context = { key: { root: 0, scale: 'major' as const }, bars: 1 };
+    const base = GENERATORS.drums.generate(module.seed, module.params, context);
+    const mutation = createDrumMutation(base, module.seed, module.mutation.intensity, module.params, context);
+    mutated = setModuleParams(setModuleSeed(module, mutation.seed), { ...module.params, mutationDepth: module.mutation.intensity });
+  } else {
+    mutated = setModuleSeed(module, mutationSeed(module.seed, module.mutation.intensity));
+  }
   return { ...mutated, mutation: { ...module.mutation, revert } };
 }
 

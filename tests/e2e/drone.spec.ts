@@ -20,7 +20,7 @@ test('Drone evolves, mutates, shapes sound, routes, shares, and restores on mobi
   await drone.getByRole('button', { name: 'Increase Voices' }).click();
   await drone.getByLabel('Changes').fill('72');
   await drone.getByLabel('Tension').fill('48');
-  await drone.getByRole('button', { name: 'Mutate' }).click();
+  await drone.getByRole('button', { name: /Mutate Drone, level 2/u }).click();
   await expect(drone.getByRole('button', { name: 'Revert' })).toBeEnabled();
 
   await drone.locator('.sound-panel > summary').click();

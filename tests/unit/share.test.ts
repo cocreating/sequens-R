@@ -7,6 +7,7 @@ import { PARAM_SCHEMAS } from '../../src/lib/share/schema';
 import { STARTER_RACK } from '../../src/lib/share/starter';
 import type { ShareableModule, ShareableRack } from '../../src/lib/share/types';
 import { GENERATORS } from '../../src/lib/generators';
+import { createRackState, mutateModule, toShareableRack } from '../../src/lib/state/rack';
 
 function randomModule(random: () => number, type: ModuleType): ShareableModule {
   const params: Record<string, number> = {};
@@ -49,6 +50,16 @@ describe('link patch codec', () => {
     expect(fragment.startsWith('#p=')).toBe(true);
     expect(await loadRackFromFragment(fragment)).toEqual(normalizeRack(STARTER_RACK));
     expect(await loadRackFromFragment('')).toBeNull();
+  });
+
+  it('round-trips a mutated 16-step drum pattern', async () => {
+    const rack = createRackState(STARTER_RACK);
+    rack.modules[0] = mutateModule(rack.modules[0]!);
+    const shareable = toShareableRack(rack);
+    const decoded = await deserializeRack(await serializeRack(shareable));
+
+    expect(decoded.modules[0]!.params.mutationDepth).toBe(2);
+    expect(generatedPatterns(decoded)[0]).toEqual(generatedPatterns(shareable)[0]);
   });
 
   it('rejects unknown schema versions instead of guessing', async () => {

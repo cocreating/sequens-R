@@ -202,6 +202,7 @@ function drumParamVariants(spec: DrumSpec): Record<string, number>[] {
       `lane${lane}`,
       voiced[lane] ? laneMask(variant[lane] ?? []) : 0,
     ])),
+    mutationDepth: 0,
   });
   return [
     base(lanes),

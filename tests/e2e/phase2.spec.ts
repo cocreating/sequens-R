@@ -66,8 +66,14 @@ test('slots, editable seeds, mutate, and revert stay deterministic', async ({ pa
   await seed.blur();
   await expect(seed).toHaveValue('424242');
 
-  await bass.getByRole('button', { name: 'Mutate', exact: true }).click();
+  await bass.getByRole('button', { name: 'Mutate Bass, level 2' }).click();
   await expect(seed).not.toHaveValue('424242');
+  await bass.getByRole('button', { name: 'Revert', exact: true }).click();
+  await expect(seed).toHaveValue('424242');
+
+  await bass.getByRole('button', { name: 'Randomize Bass pattern' }).click();
+  await expect(seed).not.toHaveValue('424242');
+  await expect(bass.getByRole('button', { name: 'Randomize Bass pattern' })).toHaveAttribute('aria-pressed', 'true');
   await bass.getByRole('button', { name: 'Revert', exact: true }).click();
   await expect(seed).toHaveValue('424242');
 
@@ -79,6 +85,21 @@ test('slots, editable seeds, mutate, and revert stay deterministic', async ({ pa
   await expect.poll(() => seed.inputValue(), { timeout: 5000 }).not.toBe(firstSeed);
   await expect(page.getByText('Scheduled mutation applied')).toBeVisible();
   await page.getByRole('button', { name: 'Stop' }).click();
+});
+
+test('Drums mutate changes the visible 16-step pattern and reverts it', async ({ page }) => {
+  await page.goto('/');
+  const drums = page.getByRole('listitem', { name: 'Drums' });
+  const steps = drums.locator('.step-lane button');
+  const state = () => steps.evaluateAll((buttons) => buttons.map((button) => button.getAttribute('aria-pressed')));
+  const before = await state();
+
+  await drums.getByRole('button', { name: 'Mutate Drums, level 2' }).click();
+  const after = await state();
+  expect(after.filter((value, index) => value !== before[index])).toHaveLength(3);
+
+  await drums.getByRole('button', { name: 'Revert', exact: true }).click();
+  expect(await state()).toEqual(before);
 });
 
 test('continuous parameter input is one undo step', async ({ page }) => {
@@ -146,8 +167,8 @@ test('saving restores the exact project after reload', async ({ page }) => {
   await page.getByRole('textbox', { name: 'Project' }).fill('Persistent Session');
   await page.getByRole('button', { name: 'Close workspace' }).click();
   await page.getByRole('button', { name: /^Tempo \d+ BPM$/u }).click();
-  await page.getByRole('spinbutton', { name: 'Tempo' }).fill('138');
-  await page.getByRole('spinbutton', { name: 'Tempo' }).blur();
+  await page.getByRole('spinbutton', { name: 'Beats per minute' }).fill('138');
+  await page.getByRole('spinbutton', { name: 'Beats per minute' }).blur();
   await page.getByRole('button', { name: 'Close tempo controls' }).click();
   const bass = page.getByRole('listitem', { name: 'Bass' });
   await bass.locator('.module-advanced > summary').click();
@@ -161,7 +182,7 @@ test('saving restores the exact project after reload', async ({ page }) => {
   await page.reload();
   await expect(page.getByText('Local project restored')).toBeVisible();
   await page.getByRole('button', { name: /^Tempo \d+ BPM$/u }).click();
-  await expect(page.getByRole('spinbutton', { name: 'Tempo' })).toHaveValue('138');
+  await expect(page.getByRole('spinbutton', { name: 'Beats per minute' })).toHaveValue('138');
   await page.getByRole('button', { name: 'Close tempo controls' }).click();
   await page.getByRole('button', { name: 'Workspace', exact: true }).click();
   await expect(page.getByRole('textbox', { name: 'Project' })).toHaveValue('Persistent Session');

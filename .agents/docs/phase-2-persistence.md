@@ -5,7 +5,7 @@ Status: complete. Definition of Done accepted on 2026-08-24.
 ## Implemented
 
 - Exactly eight deterministic pattern slots per sound-generating module, with the active seed visible, editable, and copyable.
-- Manual `Mutate`, intensity levels 1–4, optional mutation every 1/2/4/8/16 loops, and `Revert` to the exact pre-mutation slot.
+- One-click manual mutation at levels 1–4 plus full Random, optional mutation every 1/2/4/8/16 loops using the last choice, and `Revert` to the exact pre-mutation slot.
 - Bar-boundary scheduled mutation routed through the same immutable audio-engine snapshot mechanism as other live changes.
 - Global undo/redo with a 100-state bound. Continuous range/tempo input coalesces into one history step; module reordering is also one step.
 - A versioned project document shaped for multiple racks while the current UI remains single-rack.

@@ -1,5 +1,5 @@
 {
-  "schemaVersion": 7,
+  "schemaVersion": 8,
   "id": "demo-project-bucharest-tick",
   "name": "Bucharest Tick",
   "racks": [
@@ -32,7 +32,8 @@
               "lane4": 0,
               "lane5": 0,
               "lane6": 538976288,
-              "lane7": 134219776
+              "lane7": 134219776,
+              "mutationDepth": 0
             },
             "slots": [
               {
@@ -50,7 +51,8 @@
                   "lane4": 0,
                   "lane5": 0,
                   "lane6": 538976288,
-                  "lane7": 134219776
+                  "lane7": 134219776,
+                  "mutationDepth": 0
                 },
                 "handEdited": false,
                 "pattern": null
@@ -70,7 +72,8 @@
                   "lane4": 0,
                   "lane5": 0,
                   "lane6": 1679826976,
-                  "lane7": 4160751616
+                  "lane7": 4160751616,
+                  "mutationDepth": 0
                 },
                 "handEdited": false,
                 "pattern": null
@@ -90,7 +93,8 @@
                   "lane4": 0,
                   "lane5": 0,
                   "lane6": 0,
-                  "lane7": 0
+                  "lane7": 0,
+                  "mutationDepth": 0
                 },
                 "handEdited": false,
                 "pattern": null
@@ -110,7 +114,8 @@
                   "lane4": 0,
                   "lane5": 0,
                   "lane6": 538976288,
-                  "lane7": 4160751616
+                  "lane7": 4160751616,
+                  "mutationDepth": 0
                 },
                 "handEdited": false,
                 "pattern": null
@@ -130,7 +135,8 @@
                   "lane4": 0,
                   "lane5": 0,
                   "lane6": 1077952576,
-                  "lane7": 268439552
+                  "lane7": 268439552,
+                  "mutationDepth": 0
                 },
                 "handEdited": false,
                 "pattern": null
@@ -150,7 +156,8 @@
                   "lane4": 0,
                   "lane5": 0,
                   "lane6": 2155905152,
-                  "lane7": 134219776
+                  "lane7": 134219776,
+                  "mutationDepth": 0
                 },
                 "handEdited": false,
                 "pattern": null
@@ -170,7 +177,8 @@
                   "lane4": 0,
                   "lane5": 0,
                   "lane6": 0,
-                  "lane7": 0
+                  "lane7": 0,
+                  "mutationDepth": 0
                 },
                 "handEdited": false,
                 "pattern": null
@@ -190,7 +198,8 @@
                   "lane4": 0,
                   "lane5": 0,
                   "lane6": 3961528352,
-                  "lane7": 3959425024
+                  "lane7": 3959425024,
+                  "mutationDepth": 0
                 },
                 "handEdited": false,
                 "pattern": null

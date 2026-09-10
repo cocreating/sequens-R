@@ -18,7 +18,7 @@ test('Synth generates, mutates, shapes sound, routes, shares, and restores on mo
   await synth.getByRole('button', { name: 'Increase Steps' }).click();
   await synth.getByLabel('Density').fill('72');
   await synth.getByLabel('Repeat').fill('48');
-  await synth.getByRole('button', { name: 'Mutate' }).click();
+  await synth.getByRole('button', { name: /Mutate Synth, level 2/u }).click();
   await expect(synth.getByRole('button', { name: 'Revert' })).toBeEnabled();
 
   await synth.locator('.sound-panel > summary').click();

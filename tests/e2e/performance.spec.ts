@@ -78,7 +78,7 @@ test('Phase 7 acceptance prepares the fixed C10 rack and copies an explicit evid
   await expect(page.locator('.session-status')).toContainText('C10 rack prepared');
   await page.getByRole('button', { name: 'Close workspace' }).click();
   await page.getByRole('button', { name: 'Tempo 140 BPM' }).click();
-  await expect(page.getByRole('spinbutton', { name: 'Tempo' })).toHaveValue('140');
+  await expect(page.getByRole('spinbutton', { name: 'Beats per minute' })).toHaveValue('140');
   await page.getByRole('button', { name: 'Close tempo controls' }).click();
   await page.getByRole('button', { name: 'Play', exact: true }).click();
   await page.getByRole('button', { name: 'Workspace', exact: true }).click();

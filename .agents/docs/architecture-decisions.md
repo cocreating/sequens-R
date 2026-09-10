@@ -236,3 +236,15 @@ Status: accepted on 2026-09-04, during the AD-017 implementation.
 - **Legacy module tints.** `--color-text-muted` and `--color-structure` are held at `--text-1` (72%) while module plates still carry the `--module-background` hex tints from `module-color.ts`. On those tints `--text-2` measures 3.70:1 and failed the `phase5` axe check in practice, not in theory. Both aliases are removed, and small labels move to `--text-2`, when ModulePlate replaces the tint with a hue spine.
 - **Icon tones.** `Icon.svelte` keeps emitting `data-tone`, which `phase5` asserts, but the per-tone colours are dropped: icons inherit `currentColor`, and only `danger` retains a hue. The refresh has one accent.
 - The `phase5` axe check is the gate for all of the above and is not to be relaxed to accommodate a recipe.
+
+## AD-019 · Direct mutation controls and Drum step-range behavior
+
+Status: implemented with automated acceptance on 2026-09-10.
+
+- Drum mutation is an explicit deterministic overlay on the released groove, not a change to seed behavior for every existing pattern. Unmutated 16- and 32-step output therefore keeps its existing goldens.
+- Levels 1–4 toggle 1, 3, 6, or 10 cells per 16-step bar and twice those counts over 32 steps. Level 1 is limited to secondary lanes; stronger levels may alter non-anchor kick and snare cells. Quarter-note kick anchors and backbeat snare anchors remain protected.
+- The existing lane override bitset is the authorship boundary. A manually edited lane is excluded from mutation at every level, while untouched lanes remain generative. Revert restores the prior slot seed and full parameter map.
+- A hidden `mutationDepth` generator parameter records the active overlay. Project schema 8 accepts schemas 0–7, and patch schema 7 appends the field after all existing Drum parameters while retaining patch-schema-4/5/6 decoding. This prevents older builds from silently presenting a mutated project or link as the base groove.
+- Mutation strength is a direct-action strip shared by every mutating module: clicking levels 1–4 applies that change immediately, while Random records level 5 and regenerates from a fresh seed. The stored choice drives subsequent Auto Mutate cycles; Revert restores the exact pre-action slot without clearing that choice.
+- Euclid cannot regenerate from a seed alone because its Bjorklund output is parameter-driven. Its bounded levels therefore mutate rotations, then hit counts, then ring lengths as intensity rises; Random regenerates all three ring structures and persists those parameters so projects and playback stay deterministic.
+- Acceptance evidence: 0 Svelte/TypeScript diagnostics, 169 unit tests, production build and bundle gate, all 66 Playwright flows, and a live compact-viewport pass covering direct Level 1, Random, selected-state memory, and exact Revert.

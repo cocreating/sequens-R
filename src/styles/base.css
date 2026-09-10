@@ -393,7 +393,7 @@
   .midi-route { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: var(--space-2); align-items: center; padding-block-end: var(--space-3); }
   .midi-route label { color: var(--color-text-muted); font-size: 0.72rem; text-transform: uppercase; }
   .module-midi-export { grid-column: 1 / -1; }
-  .pattern-tools { display: grid; grid-template-columns: auto minmax(0, 1fr) repeat(2, auto); gap: var(--space-2); align-items: center; padding-block-end: var(--space-2); }
+  .pattern-tools { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-2); align-items: center; padding-block-end: var(--space-2); }
   .automation-tools { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); padding-block-end: var(--space-3); }
   .automation-tools span { color: var(--color-text-muted); font: 0.72rem var(--font-data); }
   .mobile-parameter-groups { display: grid; gap: var(--space-2); }
@@ -401,9 +401,15 @@
   .mobile-parameter-groups > details > summary, .piano-selection-tools > summary { display: flex; align-items: center; min-height: var(--touch-target); padding-block: var(--space-2); cursor: pointer; color: var(--color-text-muted); font-size: 0.78rem; font-weight: 800; letter-spacing: 0.04em; text-transform: uppercase; }
   .mobile-parameter-groups .parameters { padding-block: 0 var(--space-3); }
   .compact-parameters { grid-template-columns: minmax(0, 1fr); }
-  .pattern-tools > label { color: var(--color-text-muted); font-size: 0.72rem; text-transform: uppercase; }
   .slot-picker { grid-column: 1 / -1; display: grid; grid-template-columns: repeat(8, 1fr); gap: 3px; border-radius: var(--radius-well); padding: 3px; background: var(--n-825); box-shadow: var(--well-sm); }
   .slot-picker button { min-width: 0; border: 0; border-radius: var(--radius-chip); padding: 0; background: var(--n-640); box-shadow: var(--raise-btn); color: var(--text-body); font: 500 0.82rem/1 var(--font-data); }
+  .mutation-control { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: var(--space-2); align-items: center; }
+  .mutation-control-label { color: var(--color-text-muted); font-size: 0.72rem; text-transform: uppercase; }
+  .mutation-levels { display: grid; grid-template-columns: repeat(4, minmax(var(--touch-target), 1fr)) minmax(4.25rem, 1.35fr); gap: 3px; border-radius: var(--radius-well); padding: 3px; background: var(--n-825); box-shadow: var(--well-sm); }
+  .mutation-levels button { min-width: 0; border: 0; border-radius: var(--radius-chip); padding-inline: var(--space-1); background: var(--n-640); box-shadow: var(--raise-btn); color: var(--text-body); font: 650 0.72rem/1 var(--font-data); }
+  .mutation-levels button[aria-pressed="true"] { background: var(--signal); box-shadow: inset 0 1px 2px oklch(0% 0 0 / 30%); color: var(--n-780); }
+  .mutation-levels .random-mutation { font-size: 0.66rem; letter-spacing: 0.02em; text-transform: uppercase; }
+  .mutation-revert { white-space: nowrap; }
   .seed-input { min-width: 0; width: 100%; font-family: var(--font-data); }
   .auto-mutate { grid-column: 2 / -1; display: flex; align-items: center; gap: var(--space-2); min-height: var(--touch-target); }
   .auto-mutate input { width: 1rem; height: 1rem; min-height: 0; }
@@ -581,6 +587,10 @@
     .mobile-project-context { padding-inline: var(--space-1); }
     .mobile-project-context .icon { display: none; }
     .workspace-section-index a { font-size: 0.62rem; }
+    .mutation-control { grid-template-columns: minmax(0, 1fr) auto; }
+    .mutation-control-label { grid-column: 1; }
+    .mutation-revert { grid-column: 2; }
+    .mutation-levels { grid-column: 1 / -1; grid-row: 2; }
   }
   @media (max-width: 63.999rem) and (orientation: landscape) {
     .mobile-transport-dock { width: min(calc(100% - 2rem), 38rem); }

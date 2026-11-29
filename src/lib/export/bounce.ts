@@ -5,6 +5,8 @@ import { toEngineSnapshot, toSoundSnapshot } from '../state/rack';
 import { beatsToSeconds } from '../core/time';
 import { isControlModule } from '../core/pattern';
 import acidWorkletUrl from '../audio/acid.worklet.ts?worker&url';
+import fxWorkletUrl from '../audio/fx.worklet.ts?worker&url';
+import { loadAllWasmModules } from '../audio/wasm-modules';
 import { VOICE_FACTORY, type InternalVoice } from '../audio/voice-factory';
 import { analyzeAudio, pcmFromAudioBuffer, type AudioAnalysis } from '../audio/analysis';
 import { audibleLevelPower, RackAudioGraph, type RackModuleStrip } from '../audio/rack-graph';
@@ -18,7 +20,7 @@ export async function renderRackAudio(rack: RackState, bars: number, moduleId: s
   const tailDuration = 2;
   const duration = musicalDuration + tailDuration;
   const context = new OfflineAudioContext(2, Math.ceil(duration * SAMPLE_RATE), SAMPLE_RATE);
-  await context.audioWorklet.addModule(acidWorkletUrl);
+  await Promise.all([context.audioWorklet.addModule(acidWorkletUrl), context.audioWorklet.addModule(fxWorkletUrl), loadAllWasmModules()]);
   const source = toEngineSnapshot(rack);
   const sounds = toSoundSnapshot(rack);
   const anySolo = source.modules.some((module) => module.solo);
@@ -28,7 +30,7 @@ export async function renderRackAudio(rack: RackState, bars: number, moduleId: s
     && (!anySolo || module.solo)
     && (moduleId === null || module.id === moduleId));
   const snapshot: EngineSnapshot = { bpm: source.bpm, modules };
-  const graph = new RackAudioGraph(context, context.destination, rack.bpm, sounds.mix, audibleLevelPower(modules));
+  const graph = new RackAudioGraph(context, context.destination, rack.bpm, sounds.mix, audibleLevelPower(modules), true);
   const voices = new Map<string, InternalVoice>();
   const strips: RackModuleStrip[] = [];
   for (const module of modules) {

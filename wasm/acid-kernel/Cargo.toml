@@ -10,11 +10,4 @@ crate-type = ["cdylib"]
 path = "src/lib.rs"
 
 [dependencies]
-libm = "0.2"
-
-[profile.release]
-opt-level = 3
-lto = true
-codegen-units = 1
-panic = "abort"
-strip = true
+libm = { workspace = true }

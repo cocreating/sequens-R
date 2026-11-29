@@ -21,6 +21,10 @@ export interface RackMixState {
   delayWear: number;
   /** Soft saturation and darker repeats inside the shared delay loop; 0 is the released clean delay. */
   delayDrive: number;
+  /** 0 Clean (native nodes, released) or 1 Tape (WebAssembly, AD-021). */
+  delayType: number;
+  /** 0 Room (procedural convolution, released) or 1 Hall (WebAssembly FDN, AD-021). */
+  reverbType: number;
 }
 
 export interface SoundPreset {
@@ -41,17 +45,21 @@ export const DEFAULT_RACK_MIX: Readonly<RackMixState> = Object.freeze({
   masterCharacter: 0,
   delayWear: 0,
   delayDrive: 0,
+  delayType: 0,
+  reverbType: 0,
 });
 
 /** Mix keys added after a released schema. A stored mix without them keeps its earlier sound (0). */
-export const ADDITIVE_RACK_MIX_KEYS = Object.freeze(['delayWear', 'delayDrive'] as const satisfies readonly (keyof RackMixState)[]);
+export const ADDITIVE_RACK_MIX_KEYS = Object.freeze(['delayWear', 'delayDrive', 'delayType', 'reverbType'] as const satisfies readonly (keyof RackMixState)[]);
 
 export const RACK_MIX_SCHEMA: ParamSchema = Object.freeze([
   { key: 'delayDivision', label: 'Delay division', min: 0, max: 5, step: 1, defaultValue: 2, options: ['1/4', '1/8', '1/8 dotted', '1/8 triplet', '1/16', '1/16 dotted'], control: 'select' },
+  { key: 'delayType', label: 'Delay type', min: 0, max: 1, step: 1, defaultValue: 0, options: ['Clean', 'Tape'], control: 'segmented' },
   { key: 'delayFeedback', label: 'Delay feedback', min: 0, max: 90, step: 1, defaultValue: 35, unit: '%', control: 'knob' },
   { key: 'delayWear', label: 'Delay wear', min: 0, max: 100, step: 1, defaultValue: 0, unit: '%', control: 'knob' },
   { key: 'delayDrive', label: 'Delay drive', min: 0, max: 100, step: 1, defaultValue: 0, unit: '%', control: 'knob' },
   { key: 'delayReturn', label: 'Delay return', min: 0, max: 100, step: 1, defaultValue: 0, unit: '%', control: 'knob' },
+  { key: 'reverbType', label: 'Reverb type', min: 0, max: 1, step: 1, defaultValue: 0, options: ['Room', 'Hall'], control: 'segmented' },
   { key: 'reverbReturn', label: 'Reverb return', min: 0, max: 100, step: 1, defaultValue: 0, unit: '%', control: 'knob' },
   { key: 'masterCharacter', label: 'Master character', min: 0, max: 100, step: 1, defaultValue: 0, unit: '%', control: 'knob' },
 ]);

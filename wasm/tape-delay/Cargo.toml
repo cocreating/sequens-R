@@ -1,0 +1,13 @@
+[package]
+name = "tape-delay"
+version = "0.1.0"
+edition = "2021"
+publish = false
+description = "Sequens-R shared Tape delay (AD-021): cross-feedback stereo delay with tape transport and loop saturation"
+
+[lib]
+crate-type = ["cdylib"]
+path = "src/lib.rs"
+
+[dependencies]
+libm = { workspace = true }

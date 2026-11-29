@@ -7,3 +7,4 @@ output/playwright/
 .DS_Store
 *.local
 wasm/*/target/
+wasm/target/

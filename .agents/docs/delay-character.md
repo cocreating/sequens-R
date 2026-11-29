@@ -11,6 +11,8 @@ Two new Rack master knobs, both default 0 (off):
 
 Suggested starting points for listening: wear 25–40 with feedback 50–65 for a gentle tape echo; wear 70+ for a seasick dub delay; drive 60+ with feedback 80+ for repeats that wear away into a dark wash.
 
+Since AD-021 the same two knobs also drive the WebAssembly **Tape** delay type, with the same depths and curves; Tape adds cubic reads, re-pitching glides on time changes and saturation at every pass. See [wasm-engine-poc.md](wasm-engine-poc.md).
+
 ## Compatibility
 
 - Additive and off by default: projects, links, demos and starters sound exactly as before.

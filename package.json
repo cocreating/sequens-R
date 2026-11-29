@@ -8,7 +8,7 @@
     "build": "vite build",
     "preview": "vite preview",
     "demos:generate": "vite-node scripts/generate-demo-projects.ts",
-    "wasm:build": "cargo build --manifest-path wasm/acid-kernel/Cargo.toml --release --target wasm32-unknown-unknown && cp wasm/acid-kernel/target/wasm32-unknown-unknown/release/acid_kernel.wasm src/lib/audio/wasm/acid-kernel.wasm",
+    "wasm:build": "cargo build --manifest-path wasm/Cargo.toml --release --target wasm32-unknown-unknown && node scripts/copy-wasm.mjs",
     "bench:acid-wasm": "vite-node scripts/bench-acid-wasm.ts",
     "bench:acid-wasm:chrome": "node scripts/bench-acid-wasm-chrome.mjs",
     "test": "vitest run",

@@ -25,6 +25,8 @@ export interface InternalVoice {
   dispose(time: number): void;
   readonly activeVoiceCount: number;
   readonly maxVoiceCount: number;
+  /** Which DSP kernel a worklet voice runs (AD-021); undefined for native-node voices. */
+  readonly kernel?: 'typescript' | 'webassembly';
 }
 
 export interface VoiceLimits {

@@ -1,6 +1,8 @@
 import type { NoteEvent } from '../../core/pattern';
 import { DEFAULT_ACID_DSP_PARAMS, acidSlideSeconds, type AcidDspParams } from '../acid-dsp';
 import type { SoundState } from '../sound';
+import { acidKernelPreference, type AcidKernel } from '../engine-flags';
+import { wasmModule } from '../wasm-modules';
 
 export function frequencyForAcidMidi(pitch: number): number {
   return 440 * 2 ** ((Math.max(0, Math.min(127, pitch)) - 69) / 12);
@@ -41,10 +43,19 @@ abstract class WorkletAcidVoice {
   #nextSyncId = 1;
   #failure: Error | null = null;
   #activeUntil = 0;
+  #kernel: AcidKernel = 'typescript';
 
   constructor(context: BaseAudioContext, destination: AudioNode) {
     this.#context = context;
-    this.#node = new AudioWorkletNode(context, 'sequens-acid', { numberOfInputs: 0, numberOfOutputs: 1, outputChannelCount: [1] });
+    // AD-021: the WebAssembly kernel only when the browser preference asks for it and the module has
+    // loaded; otherwise the released TypeScript kernel. The worklet reports which one it runs.
+    const module = acidKernelPreference() === 'webassembly' ? wasmModule('acid') : null;
+    this.#node = new AudioWorkletNode(context, 'sequens-acid', {
+      numberOfInputs: 0,
+      numberOfOutputs: 1,
+      outputChannelCount: [1],
+      ...(module === null ? {} : { processorOptions: { wasmModule: module } }),
+    });
     let readySettled = false;
     let rejectReady: (error: Error) => void = () => undefined;
     const readiness = new Promise<void>((resolve, reject) => {
@@ -52,6 +63,7 @@ abstract class WorkletAcidVoice {
       this.#node.port.onmessage = (message: MessageEvent<{ type?: string }>) => {
         if (message.data.type === 'ready' && !readySettled) {
           readySettled = true;
+          if ((message.data as { kernel?: unknown }).kernel === 'webassembly') this.#kernel = 'webassembly';
           resolve();
           return;
         }
@@ -117,6 +129,11 @@ abstract class WorkletAcidVoice {
     this.#syncWaiters.clear();
     this.#node.disconnect();
     this.#node.port.close();
+  }
+
+  /** The kernel the worklet reported at readiness. */
+  get kernel(): AcidKernel {
+    return this.#kernel;
   }
 
   get activeVoiceCount(): number {

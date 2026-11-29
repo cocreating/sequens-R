@@ -287,6 +287,9 @@
   .diagnostic-warning { margin: var(--space-2) 0 0; font-weight: 750; }
   .phase7-acceptance { display: grid; gap: var(--space-3); margin-block-start: var(--space-4); border-block-start: 1px solid var(--color-surface-raised); padding-block-start: var(--space-3); }
   .phase7-acceptance h3, .phase7-acceptance p { margin: 0; }
+  .engine-experiments { display: grid; gap: var(--space-2); margin-block-start: var(--space-4); border-block-start: 1px solid var(--color-surface-raised); padding-block-start: var(--space-3); }
+  .engine-experiments h3, .engine-experiments p { margin: 0; }
+  .engine-experiments label { display: flex; gap: var(--space-2); align-items: center; }
   .phase7-acceptance > div > p { margin-block-start: var(--space-1); color: var(--color-text-muted); }
   .acceptance-actions { display: flex; flex-wrap: wrap; gap: var(--space-2); }
   .acceptance-progress { display: flex; justify-content: space-between; gap: var(--space-2); font-weight: 750; }

@@ -82,7 +82,7 @@ const APP_HELP: Readonly<Record<string, AppHelpInfo>> = {
   },
   mixer: {
     title: 'Mixer',
-    body: 'Opens the full-width rack mixer for channel levels, solo, mute, panorama, effects sends, rack returns, delay wear and drive, and master character.',
+    body: 'Opens the full-width rack mixer for channel levels, solo, mute, panorama, effects sends, rack returns, delay type (Clean or Tape), wear and drive, reverb type (Room or Hall), and master character.',
   },
   pause: {
     title: 'Pause',

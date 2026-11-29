@@ -1,6 +1,6 @@
 # WebAssembly audio engine · proof of concept
 
-Status: phase 1 kernel measured on 2026-11-29 — gates 1, 2, 3, 4 and 6 pass; gate 5 (Android) needs the worklet integration below. No released sound, project, link, MIDI or export behavior has changed: the app does not load the module yet.
+Status: phase 1 measured on 2026-11-29 (gates 1, 2, 3, 4 and 6 pass) and integrated on 2026-11-30 behind a per-browser switch; phase 2 (Tape delay and Hall reverb) shipped as additive mixer options. Gate 5 — Android render load — is ready to measure. Decision: [AD-021](architecture-decisions.md).
 
 ## Question
 
@@ -64,9 +64,30 @@ The first bit-exact attempt failed in one corner: at 48 kHz 2× with resonance �
 
 The WASM kernel carries its own math, so it is the more reproducible of the two: identical bits on every engine. That would also make offline bounces reproducible across machines.
 
-### Next: worklet integration behind a flag (to close gate 5)
+## Integration and phase 2 · 2026-11-30
 
-1. Compile the module once per page on the main thread from a bundled asset that the PWA precaches (or an inline base64 module loaded by dynamic import), and pass the `WebAssembly.Module` to `sequens-acid` through `processorOptions`.
-2. In `acid.worklet.ts`, when a module is present, write controls per sample and call `process()` once per quantum; otherwise keep the TS kernel. Same message protocol, same offline `ready`/`sync` barrier.
-3. An internal flag (Diagnostics or a URL parameter), default off, so the reference Android device can compare `renderCapacity` with TS and WASM in the C10 scenario.
-4. Then decide in a new AD whether WASM becomes the Acid default, and whether phase 2 (shared effects worklet) starts.
+### Acid in the real worklet
+
+- `wasm-modules.ts` fetches each `.wasm` once from the app's origin (precached by Workbox), compiles it on the main thread and keeps the `WebAssembly.Module`. The live engine and the bounce wait for it before building the rack.
+- `voices/acid.ts` passes the module through `processorOptions` when the browser switch asks for it (`engine-flags.ts`); `acid.worklet.ts` writes the controls per sample, renders once per quantum and flushes before a panic. The worklet reports `typescript` or `webassembly`; Diagnostics shows **Acid kernel** and has the **WebAssembly Acid kernel** switch (reload to apply).
+- In Chrome, through the real worklet, the WebAssembly kernel matches the TypeScript one 100 % bit-identically at 44.1 kHz and 92.2 % at 48 kHz with 0.001 dB energy difference. The 48 kHz difference is the marginal-stability corner described in AD-021 (an accented glide drives the ladder cutoff to its clamp; a last-bit difference grows for ~70 samples and reconverges), not a porting error.
+
+### Phase 2: Tape delay and Hall reverb
+
+- Mixer → Rack master gains **Delay type** (Clean | Tape) and **Reverb type** (Room | Hall). Default Clean and Room: nothing saved changes.
+- **Tape** (`wasm/tape-delay`): Clean's topology and wear/drive meanings, plus cubic fractional reads, tape-style glides that re-pitch the repeats when the delay time changes (halving the time sweeps them up to about an octave for a moment), and saturation at every pass. Deterministic.
+- **Hall** (`wasm/hall-reverb`): 18 ms predelay, 120 Hz high-pass, four diffusers, eight modulated delay lines (31–71 ms) through a Householder matrix, 2.2 s low-frequency RT60 with damping, decorrelated stereo. Level within 6 dB of Room.
+- Sizes: Tape 7.5 KiB and Hall 4.6 KiB gzip, loaded as separate assets; initial JavaScript 131.26 KiB gzip (was 127.99).
+
+### Verification · 2026-11-30
+
+- 0 type errors; 197 unit tests in 24 files (new: `fx-wasm.test.ts` — tap timing, decay at 90 % feedback, determinism, wear pitch spread, drive darkening, glide continuity, Hall decay/width/darkening).
+- All 71 Playwright flows pass in Chrome (4 workers). New: `audio-effects.spec.ts` renders Tape and Hall as real WebAssembly worklets, eager and lazily switched, at 44.1 and 48 kHz, and the Acid worklet with both kernels; `wasm-engine.spec.ts` plays the app, checks the three `.wasm` load from the origin with HTTP 200, switches to Tape and Hall while playing with no console errors or warnings, and checks the Acid switch persists per browser.
+- Build and bundle gate pass; Workbox precaches 21 entries including the three modules.
+
+### How to close gate 5 on Android
+
+1. Open the deployed app on the reference phone, Workspace → Diagnostics → Prepare 16-module C10 rack, play, and note average/peak render load after a few minutes.
+2. Tick **WebAssembly Acid kernel**, reload, confirm **Acid kernel: WebAssembly**, repeat with the same rack.
+3. Optionally set Delay type Tape and Reverb type Hall and repeat, to see what the WebAssembly effects cost next to the native ones.
+4. Record the three readings here; a clear Acid win is the evidence for making WebAssembly the Acid default in a later AD.

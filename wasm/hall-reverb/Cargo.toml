@@ -1,0 +1,13 @@
+[package]
+name = "hall-reverb"
+version = "0.1.0"
+edition = "2021"
+publish = false
+description = "Sequens-R shared Hall reverb (AD-021): modulated eight-line feedback delay network"
+
+[lib]
+crate-type = ["cdylib"]
+path = "src/lib.rs"
+
+[dependencies]
+libm = { workspace = true }

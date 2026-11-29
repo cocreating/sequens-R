@@ -304,7 +304,7 @@ function buildProject(spec: DemoSpec): ProjectDocument {
 
 const key = (root: number, scale: ScaleName): MusicalKey => ({ root, scale });
 const mix = (delayDivision: number, delayFeedback: number, delayReturn: number, reverbReturn: number, masterCharacter: number): RackMixState => ({
-  delayDivision, delayFeedback, delayReturn, reverbReturn, masterCharacter, delayWear: 0, delayDrive: 0,
+  delayDivision, delayFeedback, delayReturn, reverbReturn, masterCharacter, delayWear: 0, delayDrive: 0, delayType: 0, reverbType: 0,
 });
 
 function drums(name: string, seed: number, lanes: readonly (readonly number[])[], options: Partial<Pick<DrumSpec, 'groove' | 'swing' | 'humanize' | 'presetId' | 'level' | 'delaySend' | 'reverbSend'>> = {}): DrumSpec {

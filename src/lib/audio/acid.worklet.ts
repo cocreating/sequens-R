@@ -1,3 +1,4 @@
+import { AcidWasmKernel } from './acid-wasm';
 import { AcidDspKernel, DEFAULT_ACID_DSP_PARAMS, acidAccentDepth, acidAmplitudePeak, acidDecaySeconds, acidFilterEnvelopePeak, acidSlideSeconds, clampAcid, type AcidDspParams } from './acid-dsp';
 
 declare const currentTime: number;
@@ -5,6 +6,7 @@ declare const sampleRate: number;
 declare function registerProcessor(name: string, processorCtor: new () => AudioWorkletProcessor): void;
 
 declare class AudioWorkletProcessor {
+  constructor(options?: AudioWorkletNodeOptions);
   readonly port: MessagePort;
   process(inputs: Float32Array[][], outputs: Float32Array[][], parameters: Record<string, Float32Array>): boolean;
 }
@@ -41,6 +43,8 @@ class SequensAcidProcessor extends AudioWorkletProcessor {
   readonly #events: AcidTrigger[] = [];
   readonly #soundChanges: AcidSoundChange[] = [];
   readonly #kernel = new AcidDspKernel(sampleRate);
+  // AD-021: the WebAssembly kernel, when the voice passed a compiled module. Same controls and order.
+  readonly #wasm: AcidWasmKernel | null;
   readonly #currentParams: AcidDspParams = { ...DEFAULT_ACID_DSP_PARAMS };
   readonly #targetParams: AcidDspParams = { ...DEFAULT_ACID_DSP_PARAMS };
   #frequency = 110;
@@ -58,8 +62,18 @@ class SequensAcidProcessor extends AudioWorkletProcessor {
   readonly #releaseCoefficient = Math.exp(-1 / (sampleRate * 0.012));
   readonly #smoothCoefficient = 1 - Math.exp(-1 / (sampleRate * 0.012));
 
-  constructor() {
-    super();
+  constructor(options?: AudioWorkletNodeOptions) {
+    super(options);
+    const module = (options?.processorOptions as { wasmModule?: unknown } | undefined)?.wasmModule;
+    let wasm: AcidWasmKernel | null = null;
+    if (module instanceof WebAssembly.Module) {
+      try {
+        wasm = new AcidWasmKernel(module, sampleRate);
+      } catch {
+        wasm = null;
+      }
+    }
+    this.#wasm = wasm;
     this.port.onmessage = (message: MessageEvent<AcidMessage>) => {
       if (message.data.type === 'sync') {
         this.port.postMessage({ type: 'synced', id: message.data.id });
@@ -74,7 +88,7 @@ class SequensAcidProcessor extends AudioWorkletProcessor {
         this.#events.sort((left, right) => left.startTime - right.startTime);
       }
     };
-    this.port.postMessage({ type: 'ready' });
+    this.port.postMessage({ type: 'ready', kernel: wasm === null ? 'typescript' : 'webassembly' });
   }
 
   process(_inputs: Float32Array[][], outputs: Float32Array[][]): boolean {
@@ -90,15 +104,29 @@ class SequensAcidProcessor extends AudioWorkletProcessor {
       output.fill(0);
       return true;
     }
+    const wasm = this.#wasm;
+    // With the WASM kernel, controls are written per sample and rendered in batches; a panic flushes
+    // the batch first so the kernel reset lands on the same sample as in the TypeScript path.
+    let flushed = 0;
+    const flush = (upTo: number) => {
+      if (wasm === null || upTo <= flushed) return;
+      output.set(wasm.process(upTo - flushed, 1), flushed);
+      flushed = upTo;
+    };
     for (let index = 0; index < output.length; index += 1) {
       const time = currentTime + index / sampleRate;
-      if (this.#panicTime !== null && time >= this.#panicTime) this.#panic();
+      if (this.#panicTime !== null && time >= this.#panicTime) {
+        flush(index);
+        this.#panic();
+      }
       while (this.#soundChanges[0] !== undefined && this.#soundChanges[0]!.time <= time) this.#applySound(this.#soundChanges.shift()!.params);
       while (this.#events[0] !== undefined && this.#events[0]!.startTime <= time) this.#activate(this.#events.shift()!);
       this.#smoothParams();
       this.#advanceEnvelopes(time);
-      output[index] = this.#kernel.process(this.#frequencyAt(time), this.#amplitudeEnvelope, this.#filterEnvelope, this.#accented, this.#currentParams, 1);
+      if (wasm === null) output[index] = this.#kernel.process(this.#frequencyAt(time), this.#amplitudeEnvelope, this.#filterEnvelope, this.#accented, this.#currentParams, 1);
+      else wasm.write(index - flushed, this.#frequencyAt(time), this.#amplitudeEnvelope, this.#filterEnvelope, this.#accented, this.#currentParams);
     }
+    flush(output.length);
     return true;
   }
 
@@ -167,6 +195,7 @@ class SequensAcidProcessor extends AudioWorkletProcessor {
     this.#amplitudeEnvelope = 0;
     this.#filterEnvelope = 0;
     this.#kernel.reset();
+    this.#wasm?.reset();
   }
 }
 

@@ -4,6 +4,8 @@ import { AudioScheduler } from './scheduler';
 import type { EngineModuleSnapshot, EngineSnapshot, RackSoundSnapshot, ScheduledNote, SoundModuleSnapshot } from './types';
 import clockWorkletUrl from './clock.worklet.ts?worker&url';
 import acidWorkletUrl from './acid.worklet.ts?worker&url';
+import fxWorkletUrl from './fx.worklet.ts?worker&url';
+import { loadAllWasmModules } from './wasm-modules';
 import { MidiTimeBridge } from '../midi/time-bridge';
 import type { MidiSink } from '../midi/types';
 import { createDefaultSound, DEFAULT_RACK_MIX } from './sound';
@@ -46,6 +48,8 @@ export interface AudioDiagnostics {
   droppedInternalNotes: number;
   masterMeter: MeterReading;
   moduleMeters: Readonly<Record<string, MeterReading>>;
+  /** Kernel used by the rack's Acid voices (AD-021): none, typescript, webassembly or mixed. */
+  acidKernel?: 'none' | 'typescript' | 'webassembly' | 'mixed';
 }
 
 const EMPTY_SNAPSHOT: EngineSnapshot = { bpm: 118, modules: [] };
@@ -120,9 +124,11 @@ export class AudioEngine {
   get diagnostics(): AudioDiagnostics {
     let activeVoices = 0;
     const moduleMeters: Record<string, MeterReading> = {};
+    const kernels = new Set<'typescript' | 'webassembly'>();
     for (const [id, module] of this.#voices) {
       activeVoices += module.voice?.activeVoiceCount ?? 0;
       if (module.strip !== null) moduleMeters[id] = module.strip.readMeter();
+      if (module.type === 'acid' && module.voice?.kernel !== undefined) kernels.add(module.voice.kernel);
     }
     return {
       state: this.state,
@@ -137,6 +143,7 @@ export class AudioEngine {
       droppedInternalNotes: this.#droppedInternalNotes,
       masterMeter: this.#graph?.readMasterMeter() ?? { peakDbfs: -120, rmsDbfs: -120 },
       moduleMeters,
+      acidKernel: kernels.size === 0 ? 'none' : kernels.size > 1 ? 'mixed' : [...kernels][0]!,
     };
   }
 
@@ -176,8 +183,13 @@ export class AudioEngine {
       return;
     }
     const context = new AudioContext({ latencyHint: 'interactive' });
-    await Promise.all([context.audioWorklet.addModule(clockWorkletUrl), context.audioWorklet.addModule(acidWorkletUrl)]);
-    const graph = new RackAudioGraph(context, context.destination, this.#snapshot.bpm, this.#soundSnapshot.mix, audibleLevelPower(this.#snapshot.modules));
+    await Promise.all([
+      context.audioWorklet.addModule(clockWorkletUrl),
+      context.audioWorklet.addModule(acidWorkletUrl),
+      context.audioWorklet.addModule(fxWorkletUrl),
+      loadAllWasmModules(),
+    ]);
+    const graph = new RackAudioGraph(context, context.destination, this.#snapshot.bpm, this.#soundSnapshot.mix, audibleLevelPower(this.#snapshot.modules), true);
     this.#midiTime = new MidiTimeBridge(context);
     this.#midiResyncTimer = window.setInterval(() => this.#midiTime?.resync(), 1000);
     const scheduler = new AudioScheduler(context, this.#snapshot, (note) => this.#schedule(note), this.#onBar, (time) => this.#scheduleClock(time), this.#onPosition);

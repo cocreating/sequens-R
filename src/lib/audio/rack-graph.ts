@@ -1,5 +1,6 @@
 import { createRoomImpulse } from './reverb';
 import { presetById, type RackMixState, type SoundState } from './sound';
+import { wasmModule } from './wasm-modules';
 
 export interface MeterReading {
   peakDbfs: number;
@@ -281,6 +282,12 @@ interface DelayDriveStage {
   drive: number;
 }
 
+/** A WebAssembly shared effect (AD-021) and the gain that crossfades it against the native path. */
+interface WasmEffect {
+  node: AudioWorkletNode;
+  gain: GainNode;
+}
+
 interface DelayWearModulation {
   sources: AudioScheduledSourceNode[];
   wowDepth: GainNode;
@@ -303,6 +310,13 @@ export class RackAudioGraph {
   #delayLoopLowpasses: BiquadFilterNode[] = [];
   #delayDriveStages: DelayDriveStage[] = [];
   #delayWear: DelayWearModulation | null = null;
+  // AD-021: Delay type and Reverb type. The native paths pass through unity gains so switching to the
+  // WebAssembly effects is a crossfade; with both types at 0 the signal path is numerically unchanged.
+  readonly #fxWorklets: boolean;
+  #delayClean: GainNode | null = null;
+  #tape: WasmEffect | null = null;
+  #roomGain: GainNode | null = null;
+  #hall: WasmEffect | null = null;
   #delayPanLeft: StereoPannerNode | null = null;
   #delayPanRight: StereoPannerNode | null = null;
   #reverbReturn: GainNode | null = null;
@@ -320,8 +334,11 @@ export class RackAudioGraph {
   #mix: Readonly<RackMixState>;
   #bpm: number;
 
-  constructor(context: BaseAudioContext, destination: AudioNode, bpm: number, mix: Readonly<RackMixState>, levelPower = REFERENCE_LEVEL_POWER) {
+  /** fxWorklets: the context has `fx.worklet` registered (live engine and bounce). Without it, or
+   * without the compiled modules, Tape and Hall fall back to Clean and Room. */
+  constructor(context: BaseAudioContext, destination: AudioNode, bpm: number, mix: Readonly<RackMixState>, levelPower = REFERENCE_LEVEL_POWER, fxWorklets = false) {
     this.#context = context;
+    this.#fxWorklets = fxWorklets;
     this.#mix = { ...mix };
     this.#bpm = bpm;
     this.#dryBus = new GainNode(context, { gain: 1 });
@@ -373,10 +390,12 @@ export class RackAudioGraph {
       holdAndRamp(this.#delayReturn!.gain, mix.delayReturn / 100, time);
       this.#applyDelayWear(mix.delayWear, time, false);
       this.#applyDelayDrive(mix.delayDrive, time, false);
+      this.#applyDelayType(mix, bpm, time, false);
     }
     if (mix.reverbReturn > 0 || this.#reverbReturn !== null) {
       this.#ensureReverb(mix);
       holdAndRamp(this.#reverbReturn!.gain, mix.reverbReturn / 100, time);
+      this.#applyReverbType(mix, time, false);
     }
     const characterEnabled = mix.masterCharacter > 0;
     holdAndRamp(this.#characterDry.gain, characterEnabled ? 0 : 1, time);
@@ -405,14 +424,76 @@ export class RackAudioGraph {
     const loopRight = this.#createDelayDriveStage(filteredRight);
     this.#delayBus.connect(this.#delayLeft);
     this.#delayBus.connect(this.#delayRight);
-    filteredLeft.connect(this.#delayPanLeft).connect(this.#delayReturn);
-    filteredRight.connect(this.#delayPanRight).connect(this.#delayReturn);
+    this.#delayClean = new GainNode(this.#context, { gain: 1 });
+    filteredLeft.connect(this.#delayPanLeft).connect(this.#delayClean);
+    filteredRight.connect(this.#delayPanRight).connect(this.#delayClean);
+    this.#delayClean.connect(this.#delayReturn);
     loopLeft.connect(this.#delayFeedbackLeft).connect(this.#delayRight);
     loopRight.connect(this.#delayFeedbackRight).connect(this.#delayLeft);
     this.#delayReturn.connect(this.#headroom);
     if (useInitialReturn) {
       this.#applyDelayWear(mix.delayWear, this.#context.currentTime, true);
       this.#applyDelayDrive(mix.delayDrive, this.#context.currentTime, true);
+      this.#applyDelayType(mix, bpm, this.#context.currentTime, true);
+    }
+  }
+
+  #createWasmEffect(name: 'tapeDelay' | 'hallReverb', processor: string, input: AudioNode, output: AudioNode, parameterData?: Record<string, number>): WasmEffect | null {
+    const module = this.#fxWorklets ? wasmModule(name) : null;
+    if (module === null) return null;
+    let node: AudioWorkletNode;
+    try {
+      node = new AudioWorkletNode(this.#context, processor, {
+        numberOfInputs: 1,
+        numberOfOutputs: 1,
+        outputChannelCount: [2],
+        channelCount: 2,
+        channelCountMode: 'explicit',
+        processorOptions: { wasmModule: module },
+        ...(parameterData === undefined ? {} : { parameterData }),
+      });
+    } catch (error) {
+      console.warn(`The ${processor} effect could not start; keeping the built-in effect.`, error);
+      return null;
+    }
+    const gain = new GainNode(this.#context, { gain: 0 });
+    input.connect(node);
+    node.connect(gain).connect(output);
+    return { node, gain };
+  }
+
+  #applyDelayType(mix: Readonly<RackMixState>, bpm: number, time: number, immediate: boolean): void {
+    const delayTime = delaySecondsFor(bpm, mix.delayDivision);
+    const parameters = { delayTime, feedback: mix.delayFeedback / 100, wear: mix.delayWear, drive: mix.delayDrive };
+    if (mix.delayType === 1 && this.#tape === null) {
+      this.#tape = this.#createWasmEffect('tapeDelay', 'sequens-tape-delay', this.#delayBus, this.#delayReturn!, parameters);
+    }
+    const tape = this.#tape;
+    const useTape = mix.delayType === 1 && tape !== null;
+    if (tape !== null) {
+      for (const [name, value] of Object.entries(parameters)) {
+        const param = tape.node.parameters.get(name);
+        if (param === undefined) continue;
+        if (immediate) param.value = value;
+        else holdAndRamp(param, value, time, 0.03);
+      }
+    }
+    this.#setCrossfade(this.#delayClean!, tape?.gain ?? null, useTape, time, immediate);
+  }
+
+  #applyReverbType(mix: Readonly<RackMixState>, time: number, immediate: boolean): void {
+    if (mix.reverbType === 1 && this.#hall === null) {
+      this.#hall = this.#createWasmEffect('hallReverb', 'sequens-hall-reverb', this.#reverbBus, this.#reverbReturn!);
+    }
+    this.#setCrossfade(this.#roomGain!, this.#hall?.gain ?? null, mix.reverbType === 1 && this.#hall !== null, time, immediate);
+  }
+
+  #setCrossfade(native: GainNode, wasm: GainNode | null, useWasm: boolean, time: number, immediate: boolean): void {
+    const pairs: Array<[GainNode, number]> = [[native, useWasm ? 0 : 1]];
+    if (wasm !== null) pairs.push([wasm, useWasm ? 1 : 0]);
+    for (const [gain, value] of pairs) {
+      if (immediate) gain.gain.value = value;
+      else holdAndRamp(gain.gain, value, time, 0.05);
     }
   }
 
@@ -515,7 +596,9 @@ export class RackAudioGraph {
     this.#reverbReturn = new GainNode(this.#context, { gain: useInitialReturn ? mix.reverbReturn / 100 : 0 });
     this.#convolver = new ConvolverNode(this.#context, { buffer: createProceduralImpulse(this.#context) });
     this.#convolver.normalize = true;
-    this.#reverbBus.connect(this.#convolver).connect(this.#reverbReturn).connect(this.#headroom);
+    this.#roomGain = new GainNode(this.#context, { gain: 1 });
+    this.#reverbBus.connect(this.#convolver).connect(this.#roomGain).connect(this.#reverbReturn).connect(this.#headroom);
+    if (useInitialReturn) this.#applyReverbType(mix, this.#context.currentTime, true);
   }
 
   fadeOut(startTime: number, endTime: number): void {
@@ -540,7 +623,9 @@ export class RackAudioGraph {
     }
     const wear = this.#delayWear;
     const driveNodes = this.#delayDriveStages.flatMap(({ dry, sum, shaper, wet }) => [dry, sum, shaper, wet]);
+    for (const effect of [this.#tape, this.#hall]) effect?.node.port.close();
     for (const node of [
+      this.#delayClean, this.#roomGain, this.#tape?.node, this.#tape?.gain, this.#hall?.node, this.#hall?.gain,
       ...(wear === null ? [] : [...wear.sources, wear.wowDepth, wear.flutterDepth, ...wear.driftDepths]),
       ...driveNodes,
       this.#dryBus, this.#delayBus, this.#reverbBus, this.#delayLeft, this.#delayRight,

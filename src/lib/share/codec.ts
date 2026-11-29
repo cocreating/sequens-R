@@ -104,7 +104,7 @@ function compactSound(type: ModuleType, sound: SoundState): readonly CborValue[]
 }
 
 // Positional and append-only: links written before a key existed decode it as its default.
-const MIX_KEYS = ['delayDivision', 'delayFeedback', 'delayReturn', 'reverbReturn', 'masterCharacter', 'delayWear', 'delayDrive'] as const satisfies readonly (keyof RackMixState)[];
+const MIX_KEYS = ['delayDivision', 'delayFeedback', 'delayReturn', 'reverbReturn', 'masterCharacter', 'delayWear', 'delayDrive', 'delayType', 'reverbType'] as const satisfies readonly (keyof RackMixState)[];
 
 function compactMix(mix: RackMixState): readonly CborValue[] {
   validateRackMixState(mix);

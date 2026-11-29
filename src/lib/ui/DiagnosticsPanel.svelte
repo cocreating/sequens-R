@@ -2,6 +2,7 @@
   import Icon from './Icon.svelte';
   import { onDestroy } from 'svelte';
   import type { AudioDiagnostics } from '../audio/engine';
+  import { acidKernelPreference, setAcidKernelPreference } from '../audio/engine-flags';
   import {
     C10_DURATION_SECONDS,
     C10RunTracker,
@@ -38,6 +39,13 @@
   let listeningPassed = $derived(listening.mixer && listening.piano && listening.euclid && listening.finalMix);
   let elapsedSeconds = $derived(summary?.durationSeconds ?? 0);
   let correctScenario = $derived(moduleCount === 16 && bpm === 140);
+  let acidWasmPreferred = $state(acidKernelPreference() === 'webassembly');
+  const KERNEL_LABELS = { none: 'No Acid module', typescript: 'TypeScript', webassembly: 'WebAssembly', mixed: 'Mixed (reload to unify)' } as const;
+
+  function setAcidKernel(webassembly: boolean): void {
+    setAcidKernelPreference(webassembly ? 'webassembly' : 'typescript');
+    acidWasmPreferred = acidKernelPreference() === 'webassembly';
+  }
 
   onDestroy(() => {
     if (timer !== null) window.clearTimeout(timer);
@@ -117,7 +125,13 @@
     <div><dt>Peak render load</dt><dd class:warning={loadWarning}>{diagnostics.renderCapacitySupported ? ratio(diagnostics.peakRenderLoad) : 'Unsupported'}</dd></div>
     <div><dt>Underrun ratio</dt><dd>{diagnostics.renderCapacitySupported ? ratio(diagnostics.underrunRatio) : 'Unsupported'}</dd></div>
     <div><dt>Cross-origin isolated</dt><dd>{crossOriginIsolated ? 'Yes' : 'No'}</dd></div>
+    <div><dt>Acid kernel</dt><dd>{KERNEL_LABELS[diagnostics.acidKernel ?? 'none']}</dd></div>
   </dl>
+  <section class="engine-experiments" aria-labelledby="engine-experiments-heading">
+    <h3 id="engine-experiments-heading">Experimental engines</h3>
+    <label><input type="checkbox" checked={acidWasmPreferred} onchange={(event) => setAcidKernel(event.currentTarget.checked)} /> WebAssembly Acid kernel</label>
+    <p class="diagnostic-note">Stored in this browser only. Reload the page to apply, then compare render load against the TypeScript kernel in the same rack.</p>
+  </section>
   {#if latencyWarning}<p class="diagnostic-warning">Output latency exceeds the 40 ms reference budget.</p>{/if}
   {#if loadWarning}<p class="diagnostic-warning">Audio render load is above 0.8. Mute modules or reduce polyphony.</p>{/if}
   {#if !diagnostics.renderCapacitySupported}<p class="diagnostic-note">Render Capacity API is unavailable; the adaptive live voice budget remains active.</p>{/if}

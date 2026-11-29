@@ -93,6 +93,8 @@ function randomRack(random: () => number): ShareableRack {
       masterCharacter: randomInt(random, 0, 100),
       delayWear: randomInt(random, 0, 100),
       delayDrive: randomInt(random, 0, 100),
+      delayType: randomInt(random, 0, 1),
+      reverbType: randomInt(random, 0, 1),
     },
   };
 }
@@ -519,7 +521,9 @@ describe('Phase 7.4 AudioWorklet Acid', () => {
     expect(oneX).toBeLessThan(twoX);
     const source = readFileSync(new URL('../../src/lib/audio/acid.worklet.ts', import.meta.url), 'utf8');
     expect(source).toContain('this.#currentParams, 1)');
-    expect(source).toContain("this.port.postMessage({ type: 'ready' })");
+    // AD-021: readiness also reports which kernel runs (TypeScript or the WebAssembly proof of concept).
+    expect(source).toContain("this.port.postMessage({ type: 'ready', kernel:");
+    expect(source).toContain('wasm.process(upTo - flushed, 1)');
     expect(source).toContain('this.#soundChanges.sort');
     expect(source).not.toContain('this.#soundChanges.length = 0');
     expect(source).toContain('Math.exp(-1 / (sampleRate * 0.012))');
@@ -907,6 +911,8 @@ describe('Phase 7 sound control language', () => {
     }
     expect(SOUND_OUTPUT_SCHEMA.every(({ control }) => control === 'knob')).toBe(true);
     expect(RACK_MIX_SCHEMA[0]?.control).toBe('select');
-    expect(RACK_MIX_SCHEMA.slice(1).every(({ control }) => control === 'knob')).toBe(true);
+    // AD-021: Delay type and Reverb type are two-way segmented choices; every other rack control is a knob.
+    expect(RACK_MIX_SCHEMA.filter(({ control }) => control === 'segmented').map(({ key }) => key)).toEqual(['delayType', 'reverbType']);
+    expect(RACK_MIX_SCHEMA.slice(1).every(({ key, control }) => control === 'knob' || key === 'delayType' || key === 'reverbType')).toBe(true);
   });
 });

@@ -105,13 +105,15 @@ describe('additive rack mix fields', () => {
   it('default to off and keep the schema order of the existing knobs', () => {
     expect(DEFAULT_RACK_MIX.delayWear).toBe(0);
     expect(DEFAULT_RACK_MIX.delayDrive).toBe(0);
-    expect(RACK_MIX_SCHEMA.map(({ key }) => key)).toEqual(['delayDivision', 'delayFeedback', 'delayWear', 'delayDrive', 'delayReturn', 'reverbReturn', 'masterCharacter']);
+    expect(RACK_MIX_SCHEMA.map(({ key }) => key)).toEqual(['delayDivision', 'delayType', 'delayFeedback', 'delayWear', 'delayDrive', 'delayReturn', 'reverbType', 'reverbReturn', 'masterCharacter']);
   });
 
   it('normalizes a mix saved before the new fields to the earlier clean delay', () => {
     const legacy = { delayDivision: 3, delayFeedback: 55, delayReturn: 40, reverbReturn: 20, masterCharacter: 10 };
-    expect(normalizeRackMixState(legacy)).toEqual({ ...legacy, delayWear: 0, delayDrive: 0 });
-    for (const key of ADDITIVE_RACK_MIX_KEYS) expect(normalizeRackMixState({ ...legacy, [key]: 37 })[key]).toBe(37);
+    expect(normalizeRackMixState(legacy)).toEqual({ ...legacy, delayWear: 0, delayDrive: 0, delayType: 0, reverbType: 0 });
+    for (const key of ['delayWear', 'delayDrive'] as const) expect(normalizeRackMixState({ ...legacy, [key]: 37 })[key]).toBe(37);
+    for (const key of ADDITIVE_RACK_MIX_KEYS) expect(normalizeRackMixState({ ...legacy, [key]: 1 })[key]).toBe(1);
+    expect(() => normalizeRackMixState({ ...legacy, delayType: 2 })).toThrow();
     expect(() => normalizeRackMixState({ ...legacy, delayWear: 101 })).toThrow();
     expect(() => normalizeRackMixState({ ...legacy, delayDrive: 2.5 })).toThrow();
     const { delayFeedback: _removed, ...missingReleasedKey } = legacy;

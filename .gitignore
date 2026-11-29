@@ -6,3 +6,4 @@ playwright-report/
 output/playwright/
 .DS_Store
 *.local
+wasm/*/target/

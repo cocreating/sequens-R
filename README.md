@@ -4,7 +4,7 @@ sequens-R is a local-first, generative MIDI sequencer for Chromium-based browser
 
 ## Project status
 
-The [shared delay character](.agents/docs/delay-character.md) adds Delay wear (tape/bucket-brigade wow, flutter and seeded drift) and Delay drive (soft loop saturation with darker repeats) to the Rack master. Both default to 0, so saved projects and links sound exactly as before; listening approval and physical Android profiling remain open. A [WebAssembly engine proof of concept](.agents/docs/wasm-engine-poc.md) is planned around the Acid AudioWorklet kernel.
+The [shared delay character](.agents/docs/delay-character.md) adds Delay wear (tape/bucket-brigade wow, flutter and seeded drift) and Delay drive (soft loop saturation with darker repeats) to the Rack master. Both default to 0, so saved projects and links sound exactly as before; listening approval and physical Android profiling remain open. A [WebAssembly engine proof of concept](.agents/docs/wasm-engine-poc.md) ports the Acid kernel to Rust/WASM (not yet loaded by the app): it matches the TS kernel within −83 dB, renders identical bits in Node and Chrome, and runs about 1.4–1.8× faster at 1× and 2–2.15× faster at 2× in Chrome on Apple Silicon and x86.
 
 The [shared-space follow-up](.agents/docs/audio-space-and-tracking.md) adds filtered delay feedback, a darker stereo room tail with early reflections, and partial keyboard tracking in Synth, Bass, Chords and Arp. It retains the current controls and saved-project format.
 

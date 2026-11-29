@@ -11,6 +11,21 @@ const PARAM_RAMP_SECONDS = 0.02;
 const DELAY_DIVISION_BEATS = [1, 0.5, 0.75, 1 / 3, 0.25, 0.375] as const;
 const BASE_HEADROOM_GAIN = 0.5;
 const REFERENCE_LEVEL_POWER = 1.1;
+const DELAY_LOOP_LOWPASS_HZ = 4_800;
+const DELAY_WEAR_RAMP_SECONDS = 0.08;
+// Tape/bucket-brigade transport irregularity at Delay wear 100%. Pitch deviation of a repeat is the
+// rate of change of its delay time: wow ≈ 15 cents, flutter ≈ 9 cents, seeded drift ≤ 18 cents.
+const DELAY_WOW_HZ = 0.55;
+const DELAY_FLUTTER_HZ = 6.7;
+const DELAY_WOW_SECONDS = 0.0024;
+const DELAY_FLUTTER_SECONDS = 0.00011;
+const DELAY_DRIFT_SECONDS = 0.0011;
+const DELAY_DRIFT_POINT_SECONDS = 0.35;
+/** Left and right drift loops: different seeds and non-multiple lengths, so the wobble never repeats audibly. */
+export const DELAY_DRIFT_LOOPS = Object.freeze([
+  Object.freeze({ seed: 0x5eed_7a9e, seconds: 7.3 }),
+  Object.freeze({ seed: 0x0b1d_c4a1, seconds: 8.9 }),
+]);
 
 interface HeadroomModule {
   level: number;
@@ -72,6 +87,80 @@ export function createSoftClipCurve(character: number, length = 2_048): Float32A
     curve[index] = amount === 0 ? input : (input * (1 - blend) + saturated * blend) / (1 + amount * 0.5);
   }
   return curve;
+}
+
+export interface DelayWearDepths {
+  wow: number;
+  flutter: number;
+  drift: number;
+}
+
+/** Delay-time modulation depths in seconds. Wear 0 is exactly the released clean delay. */
+export function delayWearDepths(wear: number): DelayWearDepths {
+  const amount = (Math.max(0, Math.min(100, wear)) / 100) ** 1.5;
+  return { wow: amount * DELAY_WOW_SECONDS, flutter: amount * DELAY_FLUTTER_SECONDS, drift: amount * DELAY_DRIFT_SECONDS };
+}
+
+/** Worst-case pitch deviation of a repeat in cents, from the peak rate of change of each modulator. */
+export function delayWearMaxCents(wear: number): number {
+  const depths = delayWearDepths(wear);
+  // A cosine-interpolated segment between two points of a ±1 curve changes at most π / segment per second.
+  const shortestSegment = Math.min(...DELAY_DRIFT_LOOPS.map(({ seconds }) => seconds / Math.max(4, Math.round(seconds / DELAY_DRIFT_POINT_SECONDS))));
+  const driftRate = Math.PI / shortestSegment;
+  const rate = 2 * Math.PI * DELAY_WOW_HZ * depths.wow + 2 * Math.PI * DELAY_FLUTTER_HZ * depths.flutter + driftRate * depths.drift;
+  return 1_200 * Math.log2(1 + rate);
+}
+
+/** A deterministic, seamlessly looping ±1 random walk: cosine-smoothed points every ~0.35 s, mean removed.
+ * Built once when wear is first used, never in the audio callback. */
+export function createDelayDriftCurve(sampleRate: number, seed: number, seconds: number): Float32Array<ArrayBuffer> {
+  const length = Math.max(2, Math.round(sampleRate * seconds));
+  const points = Math.max(4, Math.round(seconds / DELAY_DRIFT_POINT_SECONDS));
+  const values = new Float64Array(points);
+  let state = (seed >>> 0) || 1;
+  for (let index = 0; index < points; index += 1) {
+    state ^= state << 13;
+    state ^= state >>> 17;
+    state ^= state << 5;
+    values[index] = (state >>> 0) / 0xffff_ffff * 2 - 1;
+  }
+  const mean = values.reduce((sum, value) => sum + value, 0) / points;
+  let peak = 0;
+  for (let index = 0; index < points; index += 1) {
+    values[index]! -= mean;
+    peak = Math.max(peak, Math.abs(values[index]!));
+  }
+  const scale = peak > 0 ? 1 / peak : 0;
+  const curve = new Float32Array(new ArrayBuffer(length * Float32Array.BYTES_PER_ELEMENT));
+  const segment = length / points;
+  for (let index = 0; index < length; index += 1) {
+    const position = index / segment;
+    const point = Math.floor(position) % points;
+    const from = values[point]!;
+    const to = values[(point + 1) % points]!;
+    const phase = position - Math.floor(position);
+    curve[index] = (from + (to - from) * (1 - Math.cos(Math.PI * phase)) / 2) * scale;
+  }
+  return curve;
+}
+
+/** Unity small-signal gain (feedback amount unchanged), progressively softer peaks: repeats thicken and
+ * can never grow louder than the clean loop. Drive 0 is the identity. */
+export function createDelayDriveCurve(drive: number, length = 2_048): Float32Array<ArrayBuffer> {
+  const amount = Math.max(0, Math.min(100, drive)) / 100;
+  const k = 1 + amount * 3;
+  const curve = new Float32Array(new ArrayBuffer(length * Float32Array.BYTES_PER_ELEMENT));
+  for (let index = 0; index < length; index += 1) {
+    const input = index / (length - 1) * 2 - 1;
+    curve[index] = amount === 0 ? input : Math.tanh(input * k) / k;
+  }
+  return curve;
+}
+
+/** The repeat low-pass: the released 4.8 kHz at drive 0, about 2.95 kHz at 100% (tape darkens each pass). */
+export function delayLoopLowpassHz(drive: number, sampleRate: number): number {
+  const amount = Math.max(0, Math.min(100, drive)) / 100;
+  return Math.min(DELAY_LOOP_LOWPASS_HZ * 2 ** (-0.7 * amount), sampleRate * 0.4);
 }
 
 function createProceduralImpulse(context: BaseAudioContext): AudioBuffer {
@@ -183,6 +272,22 @@ export class RackModuleStrip {
   }
 }
 
+interface DelayDriveStage {
+  source: AudioNode;
+  dry: GainNode;
+  sum: GainNode;
+  shaper: WaveShaperNode | null;
+  wet: GainNode | null;
+  drive: number;
+}
+
+interface DelayWearModulation {
+  sources: AudioScheduledSourceNode[];
+  wowDepth: GainNode;
+  flutterDepth: GainNode;
+  driftDepths: GainNode[];
+}
+
 export class RackAudioGraph {
   readonly #context: BaseAudioContext;
   readonly #dryBus: GainNode;
@@ -195,6 +300,9 @@ export class RackAudioGraph {
   #delayFeedbackRight: GainNode | null = null;
   #delayReturn: GainNode | null = null;
   #delayFilters: BiquadFilterNode[] = [];
+  #delayLoopLowpasses: BiquadFilterNode[] = [];
+  #delayDriveStages: DelayDriveStage[] = [];
+  #delayWear: DelayWearModulation | null = null;
   #delayPanLeft: StereoPannerNode | null = null;
   #delayPanRight: StereoPannerNode | null = null;
   #reverbReturn: GainNode | null = null;
@@ -263,6 +371,8 @@ export class RackAudioGraph {
       holdAndRamp(this.#delayFeedbackLeft!.gain, mix.delayFeedback / 100, time);
       holdAndRamp(this.#delayFeedbackRight!.gain, mix.delayFeedback / 100, time);
       holdAndRamp(this.#delayReturn!.gain, mix.delayReturn / 100, time);
+      this.#applyDelayWear(mix.delayWear, time, false);
+      this.#applyDelayDrive(mix.delayDrive, time, false);
     }
     if (mix.reverbReturn > 0 || this.#reverbReturn !== null) {
       this.#ensureReverb(mix);
@@ -290,13 +400,102 @@ export class RackAudioGraph {
     this.#delayPanRight = new StereoPannerNode(this.#context, { pan: 0.72 });
     const filteredLeft = this.#createDelayFilter(this.#delayLeft);
     const filteredRight = this.#createDelayFilter(this.#delayRight);
+    // The drive stage sits only in the feedback path: the first repeat is clean, later ones thicken.
+    const loopLeft = this.#createDelayDriveStage(filteredLeft);
+    const loopRight = this.#createDelayDriveStage(filteredRight);
     this.#delayBus.connect(this.#delayLeft);
     this.#delayBus.connect(this.#delayRight);
     filteredLeft.connect(this.#delayPanLeft).connect(this.#delayReturn);
     filteredRight.connect(this.#delayPanRight).connect(this.#delayReturn);
-    filteredLeft.connect(this.#delayFeedbackLeft).connect(this.#delayRight);
-    filteredRight.connect(this.#delayFeedbackRight).connect(this.#delayLeft);
+    loopLeft.connect(this.#delayFeedbackLeft).connect(this.#delayRight);
+    loopRight.connect(this.#delayFeedbackRight).connect(this.#delayLeft);
     this.#delayReturn.connect(this.#headroom);
+    if (useInitialReturn) {
+      this.#applyDelayWear(mix.delayWear, this.#context.currentTime, true);
+      this.#applyDelayDrive(mix.delayDrive, this.#context.currentTime, true);
+    }
+  }
+
+  #createDelayDriveStage(source: AudioNode): GainNode {
+    const dry = new GainNode(this.#context, { gain: 1 });
+    const sum = new GainNode(this.#context, { gain: 1 });
+    source.connect(dry).connect(sum);
+    this.#delayDriveStages.push({ source, dry, sum, shaper: null, wet: null, drive: 0 });
+    return sum;
+  }
+
+  #applyDelayDrive(drive: number, time: number, immediate: boolean): void {
+    const enabled = drive > 0;
+    for (const stage of this.#delayDriveStages) {
+      if (enabled && stage.shaper === null) {
+        // Built the first time drive is used; until then the loop is the released clean path.
+        stage.shaper = new WaveShaperNode(this.#context, { curve: createDelayDriveCurve(drive), oversample: '2x' });
+        stage.wet = new GainNode(this.#context, { gain: 0 });
+        stage.source.connect(stage.shaper).connect(stage.wet).connect(stage.sum);
+        stage.drive = drive;
+      } else if (enabled && stage.shaper !== null && stage.drive !== drive) {
+        stage.shaper.curve = createDelayDriveCurve(drive);
+        stage.drive = drive;
+      }
+      if (stage.wet === null) continue;
+      if (immediate) {
+        stage.dry.gain.value = enabled ? 0 : 1;
+        stage.wet.gain.value = enabled ? 1 : 0;
+      } else {
+        holdAndRamp(stage.dry.gain, enabled ? 0 : 1, time);
+        holdAndRamp(stage.wet.gain, enabled ? 1 : 0, time);
+      }
+    }
+    const cutoff = delayLoopLowpassHz(drive, this.#context.sampleRate);
+    for (const lowpass of this.#delayLoopLowpasses) {
+      if (immediate) lowpass.frequency.value = cutoff;
+      else holdAndRamp(lowpass.frequency, cutoff, time, 0.05);
+    }
+  }
+
+  #applyDelayWear(wear: number, time: number, immediate: boolean): void {
+    if (wear <= 0 && this.#delayWear === null) return;
+    const modulation = this.#delayWear ?? this.#createDelayWear();
+    const depths = delayWearDepths(wear);
+    const targets: Array<[GainNode, number]> = [
+      [modulation.wowDepth, depths.wow],
+      [modulation.flutterDepth, depths.flutter],
+      ...modulation.driftDepths.map((gain): [GainNode, number] => [gain, depths.drift]),
+    ];
+    for (const [gain, value] of targets) {
+      if (immediate) gain.gain.value = value;
+      else holdAndRamp(gain.gain, value, time, DELAY_WEAR_RAMP_SECONDS);
+    }
+  }
+
+  #createDelayWear(): DelayWearModulation {
+    const context = this.#context;
+    const taps = [this.#delayLeft!, this.#delayRight!];
+    // One transport: wow and flutter move both taps together. Each tap adds its own seeded drift.
+    const wow = new OscillatorNode(context, { type: 'sine', frequency: DELAY_WOW_HZ });
+    const flutter = new OscillatorNode(context, { type: 'sine', frequency: DELAY_FLUTTER_HZ });
+    const wowDepth = new GainNode(context, { gain: 0 });
+    const flutterDepth = new GainNode(context, { gain: 0 });
+    wow.connect(wowDepth);
+    flutter.connect(flutterDepth);
+    const sources: AudioScheduledSourceNode[] = [wow, flutter];
+    const driftDepths = taps.map((tap, index) => {
+      const loop = DELAY_DRIFT_LOOPS[index]!;
+      const curve = createDelayDriftCurve(context.sampleRate, loop.seed, loop.seconds);
+      const buffer = context.createBuffer(1, curve.length, context.sampleRate);
+      buffer.getChannelData(0).set(curve);
+      const drift = new AudioBufferSourceNode(context, { buffer, loop: true });
+      const depth = new GainNode(context, { gain: 0 });
+      drift.connect(depth).connect(tap.delayTime);
+      wowDepth.connect(tap.delayTime);
+      flutterDepth.connect(tap.delayTime);
+      sources.push(drift);
+      return depth;
+    });
+    const start = context.currentTime;
+    for (const source of sources) source.start(start);
+    this.#delayWear = { sources, wowDepth, flutterDepth, driftDepths };
+    return this.#delayWear;
   }
 
   #createDelayFilter(source: AudioNode): BiquadFilterNode {
@@ -304,9 +503,10 @@ export class RackAudioGraph {
     // Butterworth damping (linear Q = sqrt(1/2)), with no feedback-loop boost.
     const dampingDb = 20 * Math.log10(Math.SQRT1_2);
     const lowCut = new BiquadFilterNode(this.#context, { type: 'highpass', frequency: 160, Q: dampingDb });
-    const highCut = new BiquadFilterNode(this.#context, { type: 'lowpass', frequency: Math.min(4_800, this.#context.sampleRate * 0.4), Q: dampingDb });
+    const highCut = new BiquadFilterNode(this.#context, { type: 'lowpass', frequency: delayLoopLowpassHz(0, this.#context.sampleRate), Q: dampingDb });
     source.connect(lowCut).connect(highCut);
     this.#delayFilters.push(lowCut, highCut);
+    this.#delayLoopLowpasses.push(highCut);
     return highCut;
   }
 
@@ -335,7 +535,14 @@ export class RackAudioGraph {
   }
 
   dispose(): void {
+    for (const source of this.#delayWear?.sources ?? []) {
+      try { source.stop(); } catch { /* already stopped or never started */ }
+    }
+    const wear = this.#delayWear;
+    const driveNodes = this.#delayDriveStages.flatMap(({ dry, sum, shaper, wet }) => [dry, sum, shaper, wet]);
     for (const node of [
+      ...(wear === null ? [] : [...wear.sources, wear.wowDepth, wear.flutterDepth, ...wear.driftDepths]),
+      ...driveNodes,
       this.#dryBus, this.#delayBus, this.#reverbBus, this.#delayLeft, this.#delayRight,
       this.#delayFeedbackLeft, this.#delayFeedbackRight, this.#delayPanLeft, this.#delayPanRight,
       this.#delayReturn, ...this.#delayFilters, this.#convolver, this.#reverbReturn,

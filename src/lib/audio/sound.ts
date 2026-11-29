@@ -17,6 +17,10 @@ export interface RackMixState {
   delayReturn: number;
   reverbReturn: number;
   masterCharacter: number;
+  /** Tape/bucket-brigade wow, flutter and drift on the shared delay taps; 0 is the released clean delay. */
+  delayWear: number;
+  /** Soft saturation and darker repeats inside the shared delay loop; 0 is the released clean delay. */
+  delayDrive: number;
 }
 
 export interface SoundPreset {
@@ -35,11 +39,18 @@ export const DEFAULT_RACK_MIX: Readonly<RackMixState> = Object.freeze({
   delayReturn: 0,
   reverbReturn: 0,
   masterCharacter: 0,
+  delayWear: 0,
+  delayDrive: 0,
 });
+
+/** Mix keys added after a released schema. A stored mix without them keeps its earlier sound (0). */
+export const ADDITIVE_RACK_MIX_KEYS = Object.freeze(['delayWear', 'delayDrive'] as const satisfies readonly (keyof RackMixState)[]);
 
 export const RACK_MIX_SCHEMA: ParamSchema = Object.freeze([
   { key: 'delayDivision', label: 'Delay division', min: 0, max: 5, step: 1, defaultValue: 2, options: ['1/4', '1/8', '1/8 dotted', '1/8 triplet', '1/16', '1/16 dotted'], control: 'select' },
   { key: 'delayFeedback', label: 'Delay feedback', min: 0, max: 90, step: 1, defaultValue: 35, unit: '%', control: 'knob' },
+  { key: 'delayWear', label: 'Delay wear', min: 0, max: 100, step: 1, defaultValue: 0, unit: '%', control: 'knob' },
+  { key: 'delayDrive', label: 'Delay drive', min: 0, max: 100, step: 1, defaultValue: 0, unit: '%', control: 'knob' },
   { key: 'delayReturn', label: 'Delay return', min: 0, max: 100, step: 1, defaultValue: 0, unit: '%', control: 'knob' },
   { key: 'reverbReturn', label: 'Reverb return', min: 0, max: 100, step: 1, defaultValue: 0, unit: '%', control: 'knob' },
   { key: 'masterCharacter', label: 'Master character', min: 0, max: 100, step: 1, defaultValue: 0, unit: '%', control: 'knob' },
@@ -335,7 +346,11 @@ export function normalizeSoundState(type: ModuleType, value: unknown): SoundStat
 export function normalizeRackMixState(value: unknown): RackMixState {
   if (typeof value !== 'object' || value === null || Array.isArray(value)) throw new TypeError('Rack mix state must be an object.');
   const source = value as Record<string, unknown>;
-  const mix = Object.fromEntries(RACK_MIX_SCHEMA.map(({ key }) => [key, Number(source[key])])) as unknown as RackMixState;
+  const additive: readonly string[] = ADDITIVE_RACK_MIX_KEYS;
+  const mix = Object.fromEntries(RACK_MIX_SCHEMA.map(({ key, defaultValue }) => [
+    key,
+    source[key] === undefined && additive.includes(key) ? defaultValue : Number(source[key]),
+  ])) as unknown as RackMixState;
   validateRackMixState(mix);
   return mix;
 }

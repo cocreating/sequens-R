@@ -1,8 +1,8 @@
 import { expect, test } from '@playwright/test';
 import { build } from 'vite';
-import type { renderEffect } from '../fixtures/audio-effects';
+import type { renderDelayCharacter, renderEffect } from '../fixtures/audio-effects';
 
-declare global { interface Window { AudioEffectsBench: { renderEffect: typeof renderEffect } } }
+declare global { interface Window { AudioEffectsBench: { renderEffect: typeof renderEffect; renderDelayCharacter: typeof renderDelayCharacter } } }
 let bench: string;
 test.beforeAll(async () => {
   const result = await build({ configFile: false, publicDir: false, logLevel: 'error', build: {
@@ -37,6 +37,30 @@ for (const sampleRate of [44_100, 48_000]) {
           expect(result.silence.power).toBeLessThan(1e-15);
         }
       }
+    }
+  });
+}
+
+for (const sampleRate of [44_100, 48_000]) {
+  test(`delay wear and drive stay bounded, keep decaying and change the repeats at ${sampleRate} Hz`, async ({ page }) => {
+    await page.goto('/');
+    await page.addScriptTag({ content: bench });
+    for (const lazy of [false, true]) {
+      const off = await page.evaluate(({ sampleRate, lazy }) => window.AudioEffectsBench.renderDelayCharacter(sampleRate, 0, 0, lazy), { sampleRate, lazy });
+      expect(off.finite).toBe(true);
+      expect(off.jitter.shaped).toBeLessThan(0.02);
+      const worn = await page.evaluate(({ sampleRate, lazy }) => window.AudioEffectsBench.renderDelayCharacter(sampleRate, 100, 0, lazy), { sampleRate, lazy });
+      expect(worn.finite).toBe(true);
+      expect(worn.peak).toBeLessThan(0.9);
+      expect(worn.jitter.clean).toBeLessThan(0.02);
+      expect(worn.jitter.shaped).toBeGreaterThan(worn.jitter.clean * 5 + 0.05);
+      expect(worn.shaped.late.power).toBeLessThan(worn.shaped.early.power * 0.5);
+      const driven = await page.evaluate(({ sampleRate, lazy }) => window.AudioEffectsBench.renderDelayCharacter(sampleRate, 0, 100, lazy), { sampleRate, lazy });
+      expect(driven.finite).toBe(true);
+      expect(driven.peak).toBeLessThan(0.9);
+      expect(driven.shaped.repeats.brightness).toBeLessThan(driven.clean.repeats.brightness);
+      expect(driven.shaped.late.power).toBeLessThanOrEqual(driven.clean.late.power * 1.01);
+      expect(driven.shaped.late.power).toBeLessThan(driven.shaped.early.power * 0.5);
     }
   });
 }

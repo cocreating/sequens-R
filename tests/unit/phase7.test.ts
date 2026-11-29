@@ -91,6 +91,8 @@ function randomRack(random: () => number): ShareableRack {
       delayReturn: randomInt(random, 0, 100),
       reverbReturn: randomInt(random, 0, 100),
       masterCharacter: randomInt(random, 0, 100),
+      delayWear: randomInt(random, 0, 100),
+      delayDrive: randomInt(random, 0, 100),
     },
   };
 }

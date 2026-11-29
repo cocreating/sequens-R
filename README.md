@@ -4,6 +4,8 @@ sequens-R is a local-first, generative MIDI sequencer for Chromium-based browser
 
 ## Project status
 
+The [shared delay character](.agents/docs/delay-character.md) adds Delay wear (tape/bucket-brigade wow, flutter and seeded drift) and Delay drive (soft loop saturation with darker repeats) to the Rack master. Both default to 0, so saved projects and links sound exactly as before; listening approval and physical Android profiling remain open. A [WebAssembly engine proof of concept](.agents/docs/wasm-engine-poc.md) is planned around the Acid AudioWorklet kernel.
+
 The [shared-space follow-up](.agents/docs/audio-space-and-tracking.md) adds filtered delay feedback, a darker stereo room tail with early reflections, and partial keyboard tracking in Synth, Bass, Chords and Arp. It retains the current controls and saved-project format.
 
 The September 2026 [audio refresh](.agents/docs/audio-refresh-2026-09.md) revises Synth, Bass, Arp and Chords with gentler filter responses, smoother envelopes and 2× oversampling in Synth/Bass. Synth Shape now also blends pre-filter saturation, with clean audio at zero. All 34 affected presets are level-calibrated; saved sessions use the revised timbres. Listening approval and physical Android performance measurements remain open.

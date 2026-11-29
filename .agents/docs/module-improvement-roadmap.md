@@ -189,7 +189,7 @@ Cross-module work should generally happen in this order:
 - Responsive presentation: three compact channels per narrow portrait row where width permits, expanding to four, five, or six columns in landscape and desktop; each channel places its LED meter directly beside its vertical fader before the optional PAN and send controls.
 - PAN and SENDS start hidden across all channels and are revealed independently by accessible pressed-state heading toggles. On desktop, PAN occupies the first knob row and Delay/Reverb share the second.
 - Rack controls: Delay division, Delay feedback, Delay return, Reverb return, Master character, and master meter.
-- Shared graph: cross-feedback stereo delay, one procedural convolution reverb, headroom stage, soft clipper, and live meter taps.
+- Shared graph: cross-feedback stereo delay (optional wear and drive character), one procedural convolution reverb, headroom stage, soft clipper, and live meter taps.
 
 ### Known limitations
 
@@ -206,6 +206,7 @@ Cross-module work should generally happen in this order:
 - **P1:** compact channel EQ or tone trim only if profiling shows the shared graph remains inside C10.
 - **P1:** scene-safe mixer snapshots and deterministic interpolation, with no hidden changes to generator state.
 - **P2:** additional shared effect characters or effect bypass, keeping a single bounded graph.
+- **Done (2026-11-29, AD-020):** Delay wear and Delay drive add tape/BBD character to the single shared delay, default off. Listening and Android profiling remain open; see [delay-character.md](delay-character.md).
 - **Deferred:** arbitrary plugin/insert routing, per-module convolution, or DAW-style unlimited buses.
 
 ### Required evidence for changes

@@ -56,6 +56,7 @@
     --hue-mod: oklch(72% 0.12 15);
     --hue-synth: oklch(74% 0.14 265);
     --hue-drone: oklch(72% 0.02 250);
+    --hue-resonator: oklch(80% 0.13 75);
 
     /* Surface gradients */
     --grad-plate: linear-gradient(180deg, oklch(21% 0.008 250), oklch(18% 0.007 250));

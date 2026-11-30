@@ -149,6 +149,16 @@ export const SOUND_PARAM_SCHEMAS: Readonly<Record<ModuleType, ParamSchema>> = Ob
     { key: 'attack', label: 'Attack', min: 0, max: 100, step: 1, defaultValue: 45, unit: '%', control: 'knob' },
     { key: 'release', label: 'Release', min: 0, max: 100, step: 1, defaultValue: 70, unit: '%', control: 'knob' },
   ]),
+  resonator: defineSchema([
+    { key: 'material', label: 'Material', min: 0, max: 3, step: 1, defaultValue: 0, options: ['String', 'Bar', 'Bell', 'Glass'], control: 'segmented' },
+    { key: 'exciter', label: 'Exciter', min: 0, max: 2, step: 1, defaultValue: 0, options: ['Pluck', 'Strike', 'Bow'], control: 'segmented' },
+    { key: 'tone', label: 'Tone', min: 0, max: 100, step: 1, defaultValue: 55, unit: '%', control: 'knob' },
+    { key: 'decay', label: 'Decay', min: 0, max: 100, step: 1, defaultValue: 62, unit: '%', control: 'knob' },
+    { key: 'damper', label: 'Damper', min: 0, max: 100, step: 1, defaultValue: 20, unit: '%', control: 'knob' },
+    { key: 'position', label: 'Position', min: 0, max: 100, step: 1, defaultValue: 28, unit: '%', control: 'knob' },
+    { key: 'sympathy', label: 'Sympathy', min: 0, max: 100, step: 1, defaultValue: 45, unit: '%', control: 'knob' },
+    { key: 'width', label: 'Width', min: 0, max: 100, step: 1, defaultValue: 70, unit: '%', control: 'knob' },
+  ]),
 });
 
 function defaultsFor(type: ModuleType): Readonly<Record<string, number>> {
@@ -234,6 +244,15 @@ const PRESET_ROWS = [
   { id: 'drone-night-v1', moduleType: 'drone', label: 'Night Bloom', params: { body: 1, tone: 24, motion: 66, air: 14, shimmer: 24, width: 82, attack: 76, release: 96 }, outputTrimDb: 17.25 },
   { id: 'drone-frozen-v1', moduleType: 'drone', label: 'Frozen Light', params: { body: 3, tone: 54, motion: 16, air: 8, shimmer: 58, width: 64, attack: 82, release: 92 }, outputTrimDb: 16.1 },
   { id: 'drone-sky-v1', moduleType: 'drone', label: 'Open Sky', params: { body: 1, tone: 58, motion: 44, air: 32, shimmer: 46, width: 100, attack: 66, release: 86 }, outputTrimDb: 16.8 },
+  // AD-022 Resonator: appended after every released preset so earlier compact indexes stay stable.
+  { id: 'resonator-core-v1', moduleType: 'resonator', label: 'Night Harp', params: { material: 0, exciter: 0, tone: 55, decay: 62, damper: 20, position: 28, sympathy: 45, width: 70 }, outputTrimDb: 11.9 },
+  { id: 'resonator-koto-v1', moduleType: 'resonator', label: 'Silk Koto', params: { material: 0, exciter: 0, tone: 72, decay: 48, damper: 35, position: 12, sympathy: 30, width: 55 }, outputTrimDb: 11.4 },
+  { id: 'resonator-wood-v1', moduleType: 'resonator', label: 'Wood Bar', params: { material: 1, exciter: 1, tone: 38, decay: 40, damper: 30, position: 22, sympathy: 15, width: 60 }, outputTrimDb: 22.3 },
+  { id: 'resonator-bell-v1', moduleType: 'resonator', label: 'Temple Bell', params: { material: 2, exciter: 1, tone: 58, decay: 85, damper: 10, position: 30, sympathy: 35, width: 80 }, outputTrimDb: 11.0 },
+  { id: 'resonator-bowl-v1', moduleType: 'resonator', label: 'Glass Bowl', params: { material: 3, exciter: 1, tone: 70, decay: 92, damper: 5, position: 40, sympathy: 50, width: 90 }, outputTrimDb: 6.9 },
+  { id: 'resonator-bowed-v1', moduleType: 'resonator', label: 'Bowed String', params: { material: 0, exciter: 2, tone: 46, decay: 55, damper: 60, position: 20, sympathy: 55, width: 75 }, outputTrimDb: 9.4 },
+  { id: 'resonator-singing-v1', moduleType: 'resonator', label: 'Singing Glass', params: { material: 3, exciter: 2, tone: 62, decay: 70, damper: 40, position: 35, sympathy: 40, width: 85 }, outputTrimDb: 8.5 },
+  { id: 'resonator-wire-v1', moduleType: 'resonator', label: 'Hammered Wire', params: { material: 0, exciter: 1, tone: 80, decay: 66, damper: 15, position: 8, sympathy: 70, width: 65 }, outputTrimDb: 12.7 },
 ] satisfies readonly PresetRow[];
 
 export const SOUND_PRESETS: readonly SoundPreset[] = Object.freeze(PRESET_ROWS.map((preset) => Object.freeze({
@@ -249,6 +268,7 @@ const DEFAULT_PRESET_IDS: Readonly<Record<ModuleType, string>> = Object.freeze({
   arp: 'arp-core-v2', euclid: 'euclid-core-v2', piano: 'piano-core-v2', cc: 'silent-cc-v2', mod: 'silent-mod-v2',
   synth: 'synth-core-v2',
   drone: 'drone-core-v1',
+  resonator: 'resonator-core-v1',
 });
 
 function assertQuantized(value: number, definition: ParamDefinition, label: string): void {

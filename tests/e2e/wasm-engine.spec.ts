@@ -1,6 +1,6 @@
 import { expect, test } from '@playwright/test';
 
-// AD-021: the live engine loads the three WebAssembly kernels from the app's own origin, the Mixer
+// AD-021: the live engine loads the four WebAssembly kernels from the app's own origin, the Mixer
 // switches the shared effects to Tape and Hall while playing, and the experimental Acid switch persists.
 test('loads the WebAssembly kernels and plays Tape delay and Hall reverb from the Mixer', async ({ page }) => {
   const problems: string[] = [];
@@ -12,9 +12,9 @@ test('loads the WebAssembly kernels and plays Tape delay and Hall reverb from th
   await page.setViewportSize({ width: 1280, height: 900 });
   await page.goto('/');
   await page.getByRole('button', { name: 'Play', exact: true }).click();
-  await expect.poll(() => wasm.length).toBe(3);
+  await expect.poll(() => wasm.length).toBe(4);
   expect(wasm.every(({ status }) => status === 200)).toBe(true);
-  expect(wasm.map(({ url }) => url.split('/').at(-1)!.split('-').slice(0, -1).join('-')).sort()).toEqual(['acid-kernel', 'hall-reverb', 'tape-delay']);
+  expect(wasm.map(({ url }) => url.split('/').at(-1)!.split('-').slice(0, -1).join('-')).sort()).toEqual(['acid-kernel', 'hall-reverb', 'resonator', 'tape-delay']);
 
   await page.getByRole('button', { name: 'Mixer', exact: true }).click();
   const mixer = page.getByRole('group', { name: 'Rack mixer controls' });

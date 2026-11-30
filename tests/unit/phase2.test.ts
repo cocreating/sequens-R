@@ -146,7 +146,7 @@ describe('project documents', () => {
     const restored = projectFromJson(projectToJson(createProject(rack, 'Mutated drums')));
     const drums = restored.racks[0]!.state.modules[0]!;
 
-    expect(restored.schemaVersion).toBe(8);
+    expect(restored.schemaVersion).toBe(9);
     expect(drums.params.mutationDepth).toBe(2);
     expect(modulePattern(drums, restored.racks[0]!.state.key)).toEqual(before);
   });
@@ -160,7 +160,7 @@ describe('project documents', () => {
 
   it('migrates the legacy single-rack schema', () => {
     const migrated = migrateProject({ schemaVersion: 0, name: 'Legacy', rack: STARTER_RACK });
-    expect(migrated.schemaVersion).toBe(8);
+    expect(migrated.schemaVersion).toBe(9);
     expect(migrated.name).toBe('Legacy');
     expect(migrated.racks[0]?.state.modules).toHaveLength(3);
     expect(migrated.racks[0]?.state.modules[0]?.slots).toHaveLength(8);

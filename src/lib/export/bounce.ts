@@ -6,6 +6,7 @@ import { beatsToSeconds } from '../core/time';
 import { isControlModule } from '../core/pattern';
 import acidWorkletUrl from '../audio/acid.worklet.ts?worker&url';
 import fxWorkletUrl from '../audio/fx.worklet.ts?worker&url';
+import resonatorWorkletUrl from '../audio/resonator.worklet.ts?worker&url';
 import { loadAllWasmModules } from '../audio/wasm-modules';
 import { VOICE_FACTORY, type InternalVoice } from '../audio/voice-factory';
 import { analyzeAudio, pcmFromAudioBuffer, type AudioAnalysis } from '../audio/analysis';
@@ -20,7 +21,7 @@ export async function renderRackAudio(rack: RackState, bars: number, moduleId: s
   const tailDuration = 2;
   const duration = musicalDuration + tailDuration;
   const context = new OfflineAudioContext(2, Math.ceil(duration * SAMPLE_RATE), SAMPLE_RATE);
-  await Promise.all([context.audioWorklet.addModule(acidWorkletUrl), context.audioWorklet.addModule(fxWorkletUrl), loadAllWasmModules()]);
+  await Promise.all([context.audioWorklet.addModule(acidWorkletUrl), context.audioWorklet.addModule(fxWorkletUrl), context.audioWorklet.addModule(resonatorWorkletUrl), loadAllWasmModules()]);
   const source = toEngineSnapshot(rack);
   const sounds = toSoundSnapshot(rack);
   const anySolo = source.modules.some((module) => module.solo);

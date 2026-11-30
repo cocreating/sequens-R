@@ -5,6 +5,7 @@ import type { EngineModuleSnapshot, EngineSnapshot, RackSoundSnapshot, Scheduled
 import clockWorkletUrl from './clock.worklet.ts?worker&url';
 import acidWorkletUrl from './acid.worklet.ts?worker&url';
 import fxWorkletUrl from './fx.worklet.ts?worker&url';
+import resonatorWorkletUrl from './resonator.worklet.ts?worker&url';
 import { loadAllWasmModules } from './wasm-modules';
 import { MidiTimeBridge } from '../midi/time-bridge';
 import type { MidiSink } from '../midi/types';
@@ -187,6 +188,7 @@ export class AudioEngine {
       context.audioWorklet.addModule(clockWorkletUrl),
       context.audioWorklet.addModule(acidWorkletUrl),
       context.audioWorklet.addModule(fxWorkletUrl),
+      context.audioWorklet.addModule(resonatorWorkletUrl),
       loadAllWasmModules(),
     ]);
     const graph = new RackAudioGraph(context, context.destination, this.#snapshot.bpm, this.#soundSnapshot.mix, audibleLevelPower(this.#snapshot.modules), true);

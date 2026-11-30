@@ -468,3 +468,22 @@ An improvement is not complete until all applicable items are recorded:
 - **P2:** explicit Chords source selection by stable module ID with visible fallback semantics.
 - **P2:** optional Freeze performance workflow only after its project, scene, MIDI-note-off, and transport semantics are specified.
 - **Deferred:** samples, granular processing, per-module convolution, arbitrary modulation routing, and unlimited voice counts.
+
+## 19. Resonator
+
+### Implemented contract
+
+- Generator: deterministic key-aware Rain (scattered notes), Pulse (a wandering steady beat), Chime (chord-tone cascades) and Strum (rolled chord tones) styles. Controls: Style, Steps (8–64), Density, Octave, Range, Gate and Dynamics. The first event is an anchor at step 0, and durations never cross the loop end.
+- Mutation: level 1 swaps pitches on two events, level 2 swaps pitch and velocity on four, level 3 on every non-anchor event, level 4 regenerates the pattern. Levels 1–3 keep the anchor and every start step.
+- Sound engine: the Rust/WebAssembly physical model of AD-022 — Karplus-Strong string or six-mode modal bar, bell or glass, excited by pluck, strike or bow, with three sympathetic strings. Six voices with oldest-first stealing.
+- Sound controls: Material, Exciter, Tone, Decay, Damper, Position, Sympathy, Width, Pan, and shared sends.
+- Presets: Night Harp, Silk Koto, Wood Bar, Temple Bell, Glass Bowl, Bowed String, Singing Glass and Hammered Wire.
+- Persistence: project schema 9 and patch schema 8 append Resonator after Drone without changing earlier compact indexes.
+
+### Open acceptance and backlog
+
+- **P0:** human listening approval for all eight presets and physical Android C10 evidence with Resonator in the 16-module rack.
+- **P0:** decide the link-budget ceiling (400 bytes for the released types, provisionally 440 with Resonator; see AD-022).
+- **P1:** a Resonator body as a shared insert, so other modules can excite it, only after its routing and CPU cost are specified.
+- **P2:** per-mode material editing and sympathetic tuning to a chosen chord.
+- **Deferred:** a TypeScript fallback engine; sample-based exciters.

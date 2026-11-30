@@ -1,15 +1,16 @@
 import acidKernelUrl from './wasm/acid-kernel.wasm?url';
 import tapeDelayUrl from './wasm/tape-delay.wasm?url';
 import hallReverbUrl from './wasm/hall-reverb.wasm?url';
+import resonatorUrl from './wasm/resonator.wasm?url';
 
 /** WebAssembly DSP modules (AD-021). Each is compiled once per page on the main thread and handed to
  * AudioWorklet processors through `processorOptions`, because an AudioWorkletGlobalScope cannot fetch.
  * The files are same-origin build assets precached by the PWA; nothing is loaded from the network at
  * runtime beyond the app's own origin. A module that fails to load is reported once and its feature
  * falls back to the native/TypeScript path. */
-export type WasmModuleName = 'acid' | 'tapeDelay' | 'hallReverb';
+export type WasmModuleName = 'acid' | 'tapeDelay' | 'hallReverb' | 'resonator';
 
-const URLS: Readonly<Record<WasmModuleName, string>> = { acid: acidKernelUrl, tapeDelay: tapeDelayUrl, hallReverb: hallReverbUrl };
+const URLS: Readonly<Record<WasmModuleName, string>> = { acid: acidKernelUrl, tapeDelay: tapeDelayUrl, hallReverb: hallReverbUrl, resonator: resonatorUrl };
 const compiled = new Map<WasmModuleName, WebAssembly.Module>();
 const pending = new Map<WasmModuleName, Promise<WebAssembly.Module | null>>();
 

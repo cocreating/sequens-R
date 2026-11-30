@@ -1,7 +1,7 @@
 # Sequens-R WebAssembly DSP kernels (AD-021). Build with `npm run wasm:build`; the compiled modules are
 # committed under src/lib/audio/wasm/ so the app, tests and Vercel builds need no Rust toolchain.
 [workspace]
-members = ["acid-kernel", "tape-delay", "hall-reverb"]
+members = ["acid-kernel", "tape-delay", "hall-reverb", "resonator"]
 resolver = "2"
 
 [workspace.dependencies]

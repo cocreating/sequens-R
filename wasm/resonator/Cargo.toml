@@ -1,0 +1,13 @@
+[package]
+name = "resonator"
+version = "0.1.0"
+edition = "2021"
+publish = false
+description = "Sequens-R Resonator voice (AD-022): physically modelled strings, bars, bells and glass with sympathetic strings"
+
+[lib]
+crate-type = ["cdylib"]
+path = "src/lib.rs"
+
+[dependencies]
+libm = { workspace = true }

@@ -185,6 +185,13 @@ const PARAMETER_HELP: Readonly<Record<string, string>> = {
   'drone.spread': 'Distributes upper voices across as much as two additional octaves while keeping the anchor in place.',
   'drone.change': 'Controls how often upper voices move at bar boundaries. This changes generated notes and outgoing MIDI.',
   'drone.tension': 'Introduces neighboring scale degrees into upper-voice changes without leaving the project key.',
+  'resonator.style': 'Chooses how notes fall: Rain scatters single notes, Pulse keeps a wandering beat, Chime cascades chord tones, Strum rolls three or four chord tones.',
+  'resonator.steps': 'Sets the Resonator loop length in sixteenth-note steps.',
+  'resonator.density': 'Controls how many notes, cascades or strums the loop receives. The first step always sounds.',
+  'resonator.octave': 'Sets the base register of the generated notes.',
+  'resonator.range': 'Bounds how many octaves above the base register notes may reach.',
+  'resonator.length': 'Sets generated note length and the outgoing MIDI gate. A bowed note sustains for this long; Sound Damper decides how much the gate end chokes the ring.',
+  'resonator.dynamics': 'Widens the spread of note velocities. Velocity also brightens the pluck or strike in the internal voice.',
 };
 
 const SOUND_HELP: Readonly<Record<string, ModuleHelpInfo>> = {
@@ -311,6 +318,38 @@ const SOUND_HELP: Readonly<Record<string, ModuleHelpInfo>> = {
   'drone.release': {
     title: 'Drone release',
     body: 'Sets the internal fade after a sustained gate ends. Adjacent lane events cancel that fade and remain continuous.',
+  },
+  'resonator.material': {
+    title: 'Resonator material',
+    body: 'Chooses the physical model: a plucked or bowed String, or Bar, Bell and Glass modal bodies with their own inharmonic partials. MIDI is unchanged.',
+  },
+  'resonator.exciter': {
+    title: 'Resonator exciter',
+    body: 'Chooses how each note is set in motion: a Pluck, a mallet Strike, or a Bow that keeps exciting the body for the whole note.',
+  },
+  'resonator.tone': {
+    title: 'Resonator tone',
+    body: 'Sets the brightness of the excitation and how long the upper harmonics survive. Low values sound soft and woody, high values bright and metallic.',
+  },
+  'resonator.decay': {
+    title: 'Resonator decay',
+    body: 'Sets how long the body rings, from a quarter of a second to about twelve seconds.',
+  },
+  'resonator.damper': {
+    title: 'Resonator damper',
+    body: 'Sets how much the end of each note chokes the ring. Zero lets every note ring out; 100 stops it within about 80 milliseconds.',
+  },
+  'resonator.position': {
+    title: 'Pluck or strike position',
+    body: 'Moves the excitation from near the end of the string or bar towards its middle, which removes the harmonics that have a node there.',
+  },
+  'resonator.sympathy': {
+    title: 'Sympathetic strings',
+    body: 'Raises three sympathetic strings that retune themselves to the pitches you play and keep ringing in the music\'s key after the notes stop.',
+  },
+  'resonator.width': {
+    title: 'Resonator width',
+    body: 'Spreads the six voices and the sympathetic strings across stereo. Zero is centred.',
   },
   'euclid.tone': {
     title: 'Ring tone',

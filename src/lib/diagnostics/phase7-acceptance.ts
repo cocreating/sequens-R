@@ -12,7 +12,7 @@ const C10_MODULE_TYPES = [
 
 const MODULE_LABELS: Readonly<Record<ModuleType, string>> = {
   drums: 'Drums', bass: 'Bass', acid: 'Acid', chords: 'Chords',
-  arp: 'Arp', euclid: 'Euclid', piano: 'Piano', cc: 'CC', mod: 'Mod', synth: 'Synth', drone: 'Drone',
+  arp: 'Arp', euclid: 'Euclid', piano: 'Piano', cc: 'CC', mod: 'Mod', synth: 'Synth', drone: 'Drone', resonator: 'Resonator',
 };
 
 export interface C10RunSummary {

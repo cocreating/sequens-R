@@ -22,6 +22,7 @@ export const MODULE_COLOR_OPTIONS = [
   { id: 'teal', label: 'Teal', value: 'oklch(76% 0.13 195)' },
   { id: 'steel', label: 'Steel', value: 'oklch(70% 0.03 250)' },
   { id: 'cobalt', label: 'Cobalt', value: 'oklch(74% 0.14 265)' },
+  { id: 'amber', label: 'Amber', value: 'oklch(80% 0.13 75)' },
 ] as const;
 
 export type ModuleColor = typeof MODULE_COLOR_OPTIONS[number]['id'];
@@ -38,6 +39,7 @@ const DEFAULT_MODULE_COLORS: Readonly<Record<ModuleType, ModuleColor>> = {
   mod: 'burgundy',
   synth: 'cobalt',
   drone: 'graphite',
+  resonator: 'amber',
 };
 
 export function defaultModuleColor(type: ModuleType): ModuleColor {

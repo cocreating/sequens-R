@@ -95,6 +95,7 @@
     mod: { label: 'Mod', description: 'Tempo-synced external MIDI LFOs', icon: 'arrow-path' },
     synth: { label: 'Synth', description: 'Seeded lead melodies with contour and cadence', icon: 'sparkles' },
     drone: { label: 'Drone', description: 'Continuous harmonic atmosphere with slow seeded motion', icon: 'waveform' },
+    resonator: { label: 'Resonator', description: 'Physically modelled strings, bars, bells and glass', icon: 'speaker-wave' },
   };
   const initialRack = createRackState(STARTER_RACK);
   const tempoTapper = new TapTempo();

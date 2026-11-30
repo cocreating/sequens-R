@@ -3,7 +3,7 @@
 import { copyFileSync } from 'node:fs';
 
 const release = 'wasm/target/wasm32-unknown-unknown/release';
-for (const [crate, target] of [['acid_kernel', 'acid-kernel'], ['tape_delay', 'tape-delay'], ['hall_reverb', 'hall-reverb']]) {
+for (const [crate, target] of [['acid_kernel', 'acid-kernel'], ['tape_delay', 'tape-delay'], ['hall_reverb', 'hall-reverb'], ['resonator', 'resonator']]) {
   copyFileSync(`${release}/${crate}.wasm`, `src/lib/audio/wasm/${target}.wasm`);
   console.log(`${crate}.wasm -> src/lib/audio/wasm/${target}.wasm`);
 }

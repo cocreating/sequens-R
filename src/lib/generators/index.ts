@@ -10,6 +10,7 @@ import { ccGenerator } from './cc';
 import { modGenerator } from './mod';
 import { synthGenerator } from './synth';
 import { droneGenerator } from './drone';
+import { resonatorGenerator } from './resonator';
 
 export type NumericParams = Record<string, number>;
 
@@ -43,6 +44,7 @@ export const GENERATORS: Readonly<Record<ModuleType, RegisteredGenerator>> = {
   mod: register(modGenerator),
   synth: register(synthGenerator),
   drone: register(droneGenerator),
+  resonator: register(resonatorGenerator),
 };
 
-export { acidGenerator, arpGenerator, bassGenerator, ccGenerator, chordsGenerator, droneGenerator, drumsGenerator, euclidGenerator, modGenerator, pianoGenerator, synthGenerator };
+export { acidGenerator, arpGenerator, bassGenerator, ccGenerator, chordsGenerator, droneGenerator, drumsGenerator, euclidGenerator, modGenerator, pianoGenerator, resonatorGenerator, synthGenerator };

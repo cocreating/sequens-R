@@ -80,6 +80,7 @@ const DEFAULT_NAMES: Readonly<Record<ModuleType, string>> = {
   mod: 'Mod',
   synth: 'Synth',
   drone: 'Drone',
+  resonator: 'Resonator',
 };
 
 function createId(type: ModuleType): string {

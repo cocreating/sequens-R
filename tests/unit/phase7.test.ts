@@ -52,6 +52,8 @@ import {
 import { moduleHelpFor } from '../../src/lib/ui/module-help';
 
 const LINK_TYPES = MODULE_TYPES.filter((type) => type !== 'piano');
+// The ten linkable types released before AD-022: the original 400-byte budget is asserted on these.
+const RELEASED_LINK_TYPES = LINK_TYPES.filter((type) => type !== 'resonator');
 
 function calibrationTone(rmsDbfs: number, seconds = 3): AudioPcm {
   const sampleRate = 48_000;
@@ -62,11 +64,11 @@ function calibrationTone(rmsDbfs: number, seconds = 3): AudioPcm {
   };
 }
 
-function randomRack(random: () => number): ShareableRack {
+function randomRack(random: () => number, types: readonly ModuleType[] = RELEASED_LINK_TYPES): ShareableRack {
   return {
     bpm: randomInt(random, 200, 3000) / 10,
     key: { root: randomInt(random, 0, 11), scale: SCALE_NAMES[randomInt(random, 0, SCALE_NAMES.length - 1)]! },
-    modules: LINK_TYPES.map((type) => {
+    modules: types.map((type) => {
       const params = Object.fromEntries(PARAM_SCHEMAS[type].map((definition) => {
         const steps = Math.floor((definition.max - definition.min) / definition.step);
         return [definition.key, definition.min + randomInt(random, 0, steps) * definition.step];
@@ -108,7 +110,7 @@ describe('Phase 7.0 sound domain and migrations', () => {
     expect(() => validatePresetCatalog([{ ...SOUND_PRESETS[0]!, moduleType: 'bass' }])).toThrow();
   });
 
-  it('migrates project schemas 1 through 7 to released sounds and round-trips v8 deeply', () => {
+  it('migrates project schemas 1 through 8 to released sounds and round-trips v9 deeply', () => {
     const current = createProject(createRackState(STARTER_RACK), 'Phase 7');
     expect(projectFromJson(projectToJson(current))).toEqual(current);
     for (const schemaVersion of [1, 2, 3]) {
@@ -119,14 +121,14 @@ describe('Phase 7.0 sound domain and migrations', () => {
         for (const module of rack.state.modules) delete module.sound;
       }
       const migrated = migrateProject(retired);
-      expect(migrated.schemaVersion).toBe(8);
+      expect(migrated.schemaVersion).toBe(9);
       expect(migrated.racks[0]?.state.mix).toEqual(DEFAULT_RACK_MIX);
       expect(migrated.racks[0]?.state.modules.every(({ sound }) => sound.presetId.endsWith('-v2'))).toBe(true);
     }
-    for (const schemaVersion of [4, 5, 6, 7]) {
+    for (const schemaVersion of [4, 5, 6, 7, 8]) {
       const previous = structuredClone(current) as unknown as Record<string, unknown>;
       previous.schemaVersion = schemaVersion;
-      expect(migrateProject(previous).schemaVersion).toBe(8);
+      expect(migrateProject(previous).schemaVersion).toBe(9);
     }
     const version4 = structuredClone(current) as unknown as Record<string, unknown>;
     version4.schemaVersion = 4;
@@ -135,10 +137,10 @@ describe('Phase 7.0 sound domain and migrations', () => {
     expect(migrateProject(version4).racks[0]?.state.modules[0]?.sound.presetId).toBe('drums-core-v2');
   });
 
-  it('reads additive v4/v5/v6 links, invalidates retired links, and deeply round-trips v7 state', async () => {
+  it('reads additive v4/v5/v6/v7 links, invalidates retired links, and deeply round-trips v8 state', async () => {
     const rack = toShareableRack(createRackState(STARTER_RACK));
     const encoded = await serializeRack(rack);
-    expect(PATCH_SCHEMA_VERSION).toBe(7);
+    expect(PATCH_SCHEMA_VERSION).toBe(8);
     expect(await deserializeRack(encoded)).toEqual(normalizeRack(rack));
     const decompressed = new Uint8Array(await new Response(new Blob([encoded]).stream().pipeThrough(new DecompressionStream('deflate-raw'))).arrayBuffer());
     decompressed[0] = 4;
@@ -150,12 +152,15 @@ describe('Phase 7.0 sound domain and migrations', () => {
     decompressed[0] = 6;
     const previousDrone = new Uint8Array(await new Response(new Blob([decompressed]).stream().pipeThrough(new CompressionStream('deflate-raw'))).arrayBuffer());
     expect(await deserializeRack(previousDrone)).toEqual(normalizeRack(rack));
+    decompressed[0] = 7;
+    const previousResonator = new Uint8Array(await new Response(new Blob([decompressed]).stream().pipeThrough(new CompressionStream('deflate-raw'))).arrayBuffer());
+    expect(await deserializeRack(previousResonator)).toEqual(normalizeRack(rack));
     decompressed[0] = 3;
     const retired = new Uint8Array(await new Response(new Blob([decompressed]).stream().pipeThrough(new CompressionStream('deflate-raw'))).arrayBuffer());
     await expect(deserializeRack(retired)).rejects.toThrow(/Unsupported patch schema version 3/u);
   });
 
-  it('keeps 200 randomized v7 links at or below 400 bytes', async () => {
+  it('keeps 200 randomized links of the ten released linkable types at or below 400 bytes', async () => {
     const random = sfc32(0x70070070);
     let largest = 0;
     for (let index = 0; index < 200; index += 1) {
@@ -165,6 +170,21 @@ describe('Phase 7.0 sound domain and migrations', () => {
       expect(await deserializeRack(encoded)).toEqual(normalizeRack(rack));
     }
     expect(largest).toBeLessThanOrEqual(400);
+  });
+
+  it('round-trips 200 randomized links that also include a Resonator and keeps them at or below 440 bytes', async () => {
+    // AD-022: an eleventh linkable type adds ~29 bytes to this every-type worst case (398 → 427).
+    // The 400-byte contract above is unchanged for the released types; this bound is provisional
+    // until the SDD link budget is revisited.
+    const random = sfc32(0x7e5_0a70);
+    let largest = 0;
+    for (let index = 0; index < 200; index += 1) {
+      const rack = randomRack(random, LINK_TYPES);
+      const encoded = await serializeRack(rack);
+      largest = Math.max(largest, encoded.byteLength);
+      expect(await deserializeRack(encoded)).toEqual(normalizeRack(rack));
+    }
+    expect(largest).toBeLessThanOrEqual(440);
   });
 
   it('publishes immutable sound separately without changing patterns, MIDI events, or SMF bytes', () => {

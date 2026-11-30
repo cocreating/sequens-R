@@ -91,3 +91,13 @@ The WASM kernel carries its own math, so it is the more reproducible of the two:
 2. Tick **WebAssembly Acid kernel**, reload, confirm **Acid kernel: WebAssembly**, repeat with the same rack.
 3. Optionally set Delay type Tape and Reverb type Hall and repeat, to see what the WebAssembly effects cost next to the native ones.
 4. Record the three readings here; a clear Acid win is the evidence for making WebAssembly the Acid default in a later AD.
+
+## Phase 3 · Resonator module · 2026-11-30
+
+The third step uses the engine for something the native graph cannot do: a new physically modelled module type (AD-022).
+
+- Crate `wasm/resonator` (28 KB, 10.1 KiB gzip), exports `init`, `set_params`, `note_on`, `panic_all`, `active_voices`, `output_ptr`, `max_block`, `process_block`. Six voices, 8192-sample delay lines, six modes per modal body, static memory only.
+- Worklet `sequens-resonator` reuses the Acid message protocol (trigger, sound, panic, sync). Events are rendered sample-accurately by splitting each quantum at the due sample; an event due inside the current sample is always consumed, so the loop always progresses.
+- Kernel tests (`resonator-kernel.test.ts`, run against the built module in Node): string tuning under 3 cents from 55 to 880 Hz at 44.1 and 48 kHz; bar and bell fundamental (Goertzel peak search) under 3 cents; finite output under every extreme; decay and damper monotonic; the bow sustains; sympathy adds energy after the note is damped; voice stealing; bit-identical renders for identical input.
+- Browser evidence: `resonator-audio.spec.ts` renders all eight presets through the real worklet in Chrome and asserts −18 LUFS-I ±1 LU, ≤ −1 dBTP and DC ≤ −60 dBFS (measured −17.96…−18.04 LUFS-I, −3.70…−8.90 dBTP); `resonator.spec.ts` adds, edits, mutates, plays, shares and restores the module at 375 × 667 with axe.
+- Still open: render load on the Android reference device with Resonator in a 16-module rack, and listening approval of the presets.

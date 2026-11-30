@@ -48,3 +48,23 @@ test('the experimental WebAssembly Acid kernel switch persists in this browser o
   await page.getByLabel('WebAssembly Acid kernel').uncheck();
   expect(await page.evaluate(() => localStorage.getItem('sequens-r:acid-kernel'))).toBeNull();
 });
+
+// AD-023: the Resonator has no native fallback, so a failed module load is explained rather than silent.
+// The PWA service worker would otherwise serve the precached module past the blocked route.
+test.describe('without the Resonator module', () => {
+  test.use({ serviceWorkers: 'block' });
+  test('explains a silent Resonator when its WebAssembly module cannot load', async ({ page }) => {
+    await page.route('**/resonator-*.wasm', (route) => route.abort());
+    await page.setViewportSize({ width: 375, height: 667 });
+    await page.goto('/');
+    await page.getByRole('button', { name: 'Add Module', exact: true }).click();
+    await page.locator('.module-choice[data-module-type="resonator"]').click();
+    await expect(page.getByText('Resonator added')).toBeVisible();
+    await page.getByRole('button', { name: 'Play', exact: true }).click();
+    await expect(page.locator('p.error[role="alert"]')).toContainText('Resonator modules are silent');
+
+    await page.getByRole('button', { name: 'Workspace', exact: true }).click();
+    await page.getByText('Diagnostics', { exact: true }).click();
+    await expect(page.getByTestId('wasm-status')).toHaveText('Unavailable: Resonator');
+  });
+});

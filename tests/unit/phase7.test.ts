@@ -172,10 +172,25 @@ describe('Phase 7.0 sound domain and migrations', () => {
     expect(largest).toBeLessThanOrEqual(400);
   });
 
-  it('round-trips 200 randomized links that also include a Resonator and keeps them at or below 440 bytes', async () => {
-    // AD-022: an eleventh linkable type adds ~29 bytes to this every-type worst case (398 → 427).
-    // The 400-byte contract above is unchanged for the released types; this bound is provisional
-    // until the SDD link budget is revisited.
+  it('keeps 200 randomized five-module links drawn from every linkable type at or below 400 bytes', async () => {
+    // AD-023: this is the SDD §link contract itself (≤ 400 bytes for a five-module rack), now drawn
+    // from all linkable types including Resonator, with repeats allowed.
+    const random = sfc32(0x5f1_7e40);
+    let largest = 0;
+    for (let index = 0; index < 200; index += 1) {
+      const types = Array.from({ length: 5 }, () => LINK_TYPES[randomInt(random, 0, LINK_TYPES.length - 1)]!);
+      const rack = randomRack(random, types);
+      const encoded = await serializeRack(rack);
+      largest = Math.max(largest, encoded.byteLength);
+      expect(await deserializeRack(encoded)).toEqual(normalizeRack(rack));
+    }
+    expect(largest).toBeLessThanOrEqual(400); // 290 bytes when AD-023 was written
+  });
+
+  it('round-trips 200 randomized every-type links and keeps them at or below 440 bytes', async () => {
+    // AD-023: this rack holds one of every linkable type (eleven modules), more than twice the SDD's
+    // five-module contract. It is a growth monitor, not the SDD gate: 440 bytes is the accepted
+    // ceiling, and a new type that pushes past it must shorten the encoding first.
     const random = sfc32(0x7e5_0a70);
     let largest = 0;
     for (let index = 0; index < 200; index += 1) {

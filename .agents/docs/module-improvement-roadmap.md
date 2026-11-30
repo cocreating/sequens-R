@@ -482,8 +482,8 @@ An improvement is not complete until all applicable items are recorded:
 
 ### Open acceptance and backlog
 
-- **P0:** human listening approval for all eight presets and physical Android C10 evidence with Resonator in the 16-module rack.
-- **P0:** decide the link-budget ceiling (400 bytes for the released types, provisionally 440 with Resonator; see AD-022).
+- **P0:** human listening approval for all eight presets and physical Android C10 evidence with Resonator in the 16-module rack (pass A4 and table B of [wasm-acceptance-sheet.md](wasm-acceptance-sheet.md)).
+- **Resolved (AD-023):** link budget. Five-module racks with Resonator stay at or below the SDD 400 bytes (worst 290); the every-type rack keeps 440 as its ceiling.
 - **P1:** a Resonator body as a shared insert, so other modules can excite it, only after its routing and CPU cost are specified.
 - **P2:** per-mode material editing and sympathetic tuning to a chosen chord.
 - **Deferred:** a TypeScript fallback engine; sample-based exciters.

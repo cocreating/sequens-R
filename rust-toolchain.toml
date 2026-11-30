@@ -1,0 +1,7 @@
+# Pins the Rust toolchain for the WebAssembly kernels in wasm/ (AD-021, AD-023). The committed .wasm
+# files are byte-identical builds from this exact version, so `npm run wasm:verify` can check them on
+# any machine. Changing the version changes the bytes: rebuild with `npm run wasm:build` and commit.
+[toolchain]
+channel = "1.97.0"
+profile = "minimal"
+targets = ["wasm32-unknown-unknown"]

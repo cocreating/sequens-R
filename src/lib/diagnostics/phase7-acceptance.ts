@@ -28,6 +28,10 @@ export interface C10RunSummary {
   maximumSchedulerJitterMs: number | null;
   maximumActiveVoices: number;
   droppedInternalNotes: number;
+  /** AD-023: Acid kernels seen during the run (TypeScript, WebAssembly), so TS/WASM runs can be compared. */
+  acidKernels: Array<'typescript' | 'webassembly'>;
+  /** AD-023: WebAssembly modules that failed to load at any point during the run. */
+  wasmUnavailable: string[];
 }
 
 export interface C10ManualEvidence {
@@ -70,6 +74,8 @@ export class C10RunTracker {
   #maximumSchedulerJitterMs: number | null = null;
   #maximumActiveVoices = 0;
   #maximumDroppedNotes: number;
+  readonly #acidKernels = new Set<'typescript' | 'webassembly'>();
+  readonly #wasmUnavailable = new Set<string>();
 
   constructor(startedAtMs: number, startedAt: string, diagnostics: AudioDiagnostics, crossOriginIsolated: boolean) {
     this.#startedAtMs = startedAtMs;
@@ -90,6 +96,12 @@ export class C10RunTracker {
     this.#maximumSchedulerJitterMs = maximum(this.#maximumSchedulerJitterMs, diagnostics.schedulerJitterMs);
     this.#maximumActiveVoices = Math.max(this.#maximumActiveVoices, diagnostics.activeVoices);
     this.#maximumDroppedNotes = Math.max(this.#maximumDroppedNotes, diagnostics.droppedInternalNotes);
+    if (diagnostics.acidKernel === 'typescript' || diagnostics.acidKernel === 'webassembly') this.#acidKernels.add(diagnostics.acidKernel);
+    if (diagnostics.acidKernel === 'mixed') {
+      this.#acidKernels.add('typescript');
+      this.#acidKernels.add('webassembly');
+    }
+    for (const name of diagnostics.wasmUnavailable ?? []) this.#wasmUnavailable.add(name);
   }
 
   summary(nowMs: number): C10RunSummary {
@@ -106,6 +118,8 @@ export class C10RunTracker {
       maximumSchedulerJitterMs: this.#maximumSchedulerJitterMs,
       maximumActiveVoices: this.#maximumActiveVoices,
       droppedInternalNotes: Math.max(0, this.#maximumDroppedNotes - this.#startingDroppedNotes),
+      acidKernels: [...this.#acidKernels].sort(),
+      wasmUnavailable: [...this.#wasmUnavailable].sort(),
     };
   }
 }
@@ -178,6 +192,8 @@ export function formatPhase7AcceptanceReport(
     `- Maximum scheduler-message jitter: ${summary.maximumSchedulerJitterMs === null ? 'Not recorded' : `${summary.maximumSchedulerJitterMs.toFixed(3)} ms σ`}`,
     `- Maximum active voices: ${summary.maximumActiveVoices}`,
     `- Render Capacity API observed: ${summary.renderCapacityObserved ? 'Yes' : 'No'}`,
+    `- Acid kernel: ${summary.acidKernels.length === 0 ? 'No Acid module' : summary.acidKernels.map((kernel) => kernel === 'webassembly' ? 'WebAssembly' : 'TypeScript').join(' + ')}`,
+    `- WebAssembly modules: ${summary.wasmUnavailable.length === 0 ? 'All loaded' : `Unavailable: ${summary.wasmUnavailable.join(', ')}`}`,
     '',
     '## Listening gates',
     '',

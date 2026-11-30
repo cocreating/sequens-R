@@ -2,6 +2,7 @@
   import { onDestroy, onMount, tick } from 'svelte';
   import { dragHandleZone, type DndEvent } from 'svelte-dnd-action';
   import { AudioEngine } from './lib/audio/engine';
+  import { RESONATOR_UNAVAILABLE_MESSAGE, unavailableWasmModules } from './lib/audio/wasm-modules';
   import { isControlModule, isDesktopModule, SCALE_NAMES, type ModuleType, type NoteEvent, type Pattern, type ScaleName } from './lib/core/pattern';
   import { TapTempo } from './lib/core/tap-tempo';
   import {
@@ -403,6 +404,10 @@
       await playbackSession.setPlaying(true, rack.bpm, startBeat);
       status = 'Transport playing';
       startDiagnosticPolling();
+      // AD-023: the Resonator has no native fallback, so say so instead of playing silence unexplained.
+      if (rack.modules.some(({ type }) => type === 'resonator') && unavailableWasmModules().includes('resonator')) {
+        error = RESONATOR_UNAVAILABLE_MESSAGE;
+      }
     } catch (reason: unknown) {
       error = reason instanceof Error ? reason.message : 'Audio could not start.';
       playing = false;

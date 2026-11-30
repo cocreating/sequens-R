@@ -6,7 +6,7 @@ import clockWorkletUrl from './clock.worklet.ts?worker&url';
 import acidWorkletUrl from './acid.worklet.ts?worker&url';
 import fxWorkletUrl from './fx.worklet.ts?worker&url';
 import resonatorWorkletUrl from './resonator.worklet.ts?worker&url';
-import { loadAllWasmModules } from './wasm-modules';
+import { loadAllWasmModules, unavailableWasmModules, type WasmModuleName } from './wasm-modules';
 import { MidiTimeBridge } from '../midi/time-bridge';
 import type { MidiSink } from '../midi/types';
 import { createDefaultSound, DEFAULT_RACK_MIX } from './sound';
@@ -51,6 +51,8 @@ export interface AudioDiagnostics {
   moduleMeters: Readonly<Record<string, MeterReading>>;
   /** Kernel used by the rack's Acid voices (AD-021): none, typescript, webassembly or mixed. */
   acidKernel?: 'none' | 'typescript' | 'webassembly' | 'mixed';
+  /** WebAssembly modules that failed to load (AD-023); empty when all loaded or audio has not started. */
+  wasmUnavailable?: readonly WasmModuleName[];
 }
 
 const EMPTY_SNAPSHOT: EngineSnapshot = { bpm: 118, modules: [] };
@@ -145,6 +147,7 @@ export class AudioEngine {
       masterMeter: this.#graph?.readMasterMeter() ?? { peakDbfs: -120, rmsDbfs: -120 },
       moduleMeters,
       acidKernel: kernels.size === 0 ? 'none' : kernels.size > 1 ? 'mixed' : [...kernels][0]!,
+      wasmUnavailable: unavailableWasmModules(),
     };
   }
 

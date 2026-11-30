@@ -9,6 +9,7 @@
     "preview": "vite preview",
     "demos:generate": "vite-node scripts/generate-demo-projects.ts",
     "wasm:build": "cargo build --manifest-path wasm/Cargo.toml --release --target wasm32-unknown-unknown && node scripts/copy-wasm.mjs",
+    "wasm:verify": "node scripts/verify-wasm.mjs",
     "bench:acid-wasm": "vite-node scripts/bench-acid-wasm.ts",
     "bench:acid-wasm:chrome": "node scripts/bench-acid-wasm-chrome.mjs",
     "test": "vitest run",

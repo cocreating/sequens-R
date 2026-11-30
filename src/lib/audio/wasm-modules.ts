@@ -13,6 +13,7 @@ export type WasmModuleName = 'acid' | 'tapeDelay' | 'hallReverb' | 'resonator';
 const URLS: Readonly<Record<WasmModuleName, string>> = { acid: acidKernelUrl, tapeDelay: tapeDelayUrl, hallReverb: hallReverbUrl, resonator: resonatorUrl };
 const compiled = new Map<WasmModuleName, WebAssembly.Module>();
 const pending = new Map<WasmModuleName, Promise<WebAssembly.Module | null>>();
+const failed = new Set<WasmModuleName>();
 
 export function loadWasmModule(name: WasmModuleName): Promise<WebAssembly.Module | null> {
   const ready = compiled.get(name);
@@ -27,10 +28,12 @@ export function loadWasmModule(name: WasmModuleName): Promise<WebAssembly.Module
       .then((bytes) => WebAssembly.compile(bytes))
       .then((module) => {
         compiled.set(name, module);
+        failed.delete(name);
         return module;
       })
       .catch((error: unknown) => {
         console.warn(`The ${name} WebAssembly module could not be loaded; using the built-in path.`, error);
+        failed.add(name);
         pending.delete(name);
         return null;
       });
@@ -48,8 +51,18 @@ export function wasmModule(name: WasmModuleName): WebAssembly.Module | null {
   return compiled.get(name) ?? null;
 }
 
+/** Shown when a rack with a Resonator plays but its module could not load (AD-023): it has no native
+ * fallback, so the user is told why it is silent. */
+export const RESONATOR_UNAVAILABLE_MESSAGE = 'Resonator modules are silent because this browser could not load their WebAssembly engine. Their MIDI output and the other modules still work.';
+
+/** Modules whose last load attempt failed (AD-023). Empty before the first load and after success. */
+export function unavailableWasmModules(): WasmModuleName[] {
+  return [...failed];
+}
+
 /** Test and benchmark seam: supplies an already compiled module (the page fixtures compile the
  * committed bytes themselves). Not used by the app. */
 export function provideWasmModule(name: WasmModuleName, module: WebAssembly.Module): void {
   compiled.set(name, module);
+  failed.delete(name);
 }

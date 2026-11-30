@@ -41,6 +41,13 @@
   let correctScenario = $derived(moduleCount === 16 && bpm === 140);
   let acidWasmPreferred = $state(acidKernelPreference() === 'webassembly');
   const KERNEL_LABELS = { none: 'No Acid module', typescript: 'TypeScript', webassembly: 'WebAssembly', mixed: 'Mixed (reload to unify)' } as const;
+  const WASM_LABELS = { acid: 'Acid kernel', tapeDelay: 'Tape delay', hallReverb: 'Hall reverb', resonator: 'Resonator' } as const;
+  let wasmUnavailable = $derived(diagnostics.wasmUnavailable ?? []);
+  let wasmStatus = $derived(
+    diagnostics.state === 'uninitialized' ? 'Loaded when audio starts'
+      : wasmUnavailable.length === 0 ? 'All loaded'
+        : `Unavailable: ${wasmUnavailable.map((name) => WASM_LABELS[name]).join(', ')}`,
+  );
 
   function setAcidKernel(webassembly: boolean): void {
     setAcidKernelPreference(webassembly ? 'webassembly' : 'typescript');
@@ -126,6 +133,7 @@
     <div><dt>Underrun ratio</dt><dd>{diagnostics.renderCapacitySupported ? ratio(diagnostics.underrunRatio) : 'Unsupported'}</dd></div>
     <div><dt>Cross-origin isolated</dt><dd>{crossOriginIsolated ? 'Yes' : 'No'}</dd></div>
     <div><dt>Acid kernel</dt><dd>{KERNEL_LABELS[diagnostics.acidKernel ?? 'none']}</dd></div>
+    <div><dt>WebAssembly modules</dt><dd class:warning={wasmUnavailable.length > 0} data-testid="wasm-status">{wasmStatus}</dd></div>
   </dl>
   <section class="engine-experiments" aria-labelledby="engine-experiments-heading">
     <h3 id="engine-experiments-heading">Experimental engines</h3>

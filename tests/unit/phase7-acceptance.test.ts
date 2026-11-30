@@ -59,6 +59,17 @@ describe('Phase 7 physical acceptance harness', () => {
     expect(summary.droppedInternalNotes).toBe(2);
   });
 
+  it('records which engines ran so TypeScript and WebAssembly runs can be compared (AD-023)', () => {
+    const tracker = new C10RunTracker(0, '2026-11-30T10:00:00.000Z', diagnostics({ acidKernel: 'webassembly', wasmUnavailable: [] }), true);
+    tracker.sample(diagnostics({ acidKernel: 'webassembly', wasmUnavailable: ['resonator'] }), true);
+    const summary = tracker.summary(C10_DURATION_SECONDS * 1000);
+    expect(summary.acidKernels).toEqual(['webassembly']);
+    expect(summary.wasmUnavailable).toEqual(['resonator']);
+    const report = formatPhase7AcceptanceReport(summary, { xruns: 0, uiFrameMs: 5, midiJitterMs: 0.5 }, { mixer: false, piano: false, euclid: false, finalMix: false, notes: '' }, 140, 16, '0.1.0', 'Android');
+    expect(report).toContain('- Acid kernel: WebAssembly');
+    expect(report).toContain('- WebAssembly modules: Unavailable: resonator');
+  });
+
   it('evaluates every C10 budget and exports explicit listening evidence', () => {
     const tracker = new C10RunTracker(0, '2026-08-28T10:00:00.000Z', diagnostics({ droppedInternalNotes: 0 }), true);
     const summary = tracker.summary(C10_DURATION_SECONDS * 1000);

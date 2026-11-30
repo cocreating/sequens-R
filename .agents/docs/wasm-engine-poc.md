@@ -101,3 +101,10 @@ The third step uses the engine for something the native graph cannot do: a new p
 - Kernel tests (`resonator-kernel.test.ts`, run against the built module in Node): string tuning under 3 cents from 55 to 880 Hz at 44.1 and 48 kHz; bar and bell fundamental (Goertzel peak search) under 3 cents; finite output under every extreme; decay and damper monotonic; the bow sustains; sympathy adds energy after the note is damped; voice stealing; bit-identical renders for identical input.
 - Browser evidence: `resonator-audio.spec.ts` renders all eight presets through the real worklet in Chrome and asserts −18 LUFS-I ±1 LU, ≤ −1 dBTP and DC ≤ −60 dBFS (measured −17.96…−18.04 LUFS-I, −3.70…−8.90 dBTP); `resonator.spec.ts` adds, edits, mutates, plays, shares and restores the module at 375 × 667 with axe.
 - Still open: render load on the Android reference device with Resonator in a 16-module rack, and listening approval of the presets.
+
+## Consolidation · 2026-11-30 (AD-023)
+
+- Gate 6 is now enforced, not just met: `rust-toolchain.toml` pins Rust 1.97.0, and `npm run wasm:verify` plus the `wasm-verify.yml` workflow check that the committed modules are byte-identical to a fresh build (verified on Apple Silicon macOS; the modules were first built on x86 Linux).
+- Gate 5 and every listening check are collected in [wasm-acceptance-sheet.md](wasm-acceptance-sheet.md): passes A1–A4 compare TypeScript Acid, WebAssembly Acid, Tape + Hall, and Resonator in the 16-module C10 rack. The copied C10 report now names the Acid kernel and any WebAssembly module that failed to load.
+- No new WebAssembly voices until that sheet is filled.
+

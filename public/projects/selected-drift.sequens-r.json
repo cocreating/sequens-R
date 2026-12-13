@@ -1,5 +1,5 @@
 {
-  "schemaVersion": 8,
+  "schemaVersion": 9,
   "id": "demo-project-selected-drift",
   "name": "Selected Drift",
   "racks": [
@@ -7,7 +7,7 @@
       "id": "rack-selected-drift",
       "name": "Selected Drift Rack",
       "state": {
-        "bpm": 96,
+        "bpm": 68,
         "key": {
           "root": 9,
           "scale": "lydian"
@@ -16,127 +16,127 @@
           {
             "id": "drone-selected-drift-1",
             "type": "drone",
-            "name": "Air Field",
+            "name": "Cold Horizon",
             "color": "graphite",
-            "seed": 3888049086,
+            "seed": 1166996541,
             "params": {
-              "field": 1,
-              "bars": 2,
-              "voices": 3,
-              "octave": 3,
-              "spread": 78,
-              "change": 20,
-              "tension": 12
+              "field": 2,
+              "bars": 3,
+              "voices": 2,
+              "octave": 2,
+              "spread": 72,
+              "change": 12,
+              "tension": 10
             },
             "slots": [
               {
-                "seed": 3888049086,
-                "params": {
-                  "field": 1,
-                  "bars": 2,
-                  "voices": 3,
-                  "octave": 3,
-                  "spread": 78,
-                  "change": 20,
-                  "tension": 12
-                },
-                "handEdited": false,
-                "pattern": null
-              },
-              {
-                "seed": 3904826705,
-                "params": {
-                  "field": 1,
-                  "bars": 2,
-                  "voices": 3,
-                  "octave": 3,
-                  "spread": 78,
-                  "change": 34,
-                  "tension": 20
-                },
-                "handEdited": false,
-                "pattern": null
-              },
-              {
-                "seed": 3854493848,
-                "params": {
-                  "field": 1,
-                  "bars": 2,
-                  "voices": 2,
-                  "octave": 3,
-                  "spread": 68,
-                  "change": 8,
-                  "tension": 6
-                },
-                "handEdited": false,
-                "pattern": null
-              },
-              {
-                "seed": 3871271467,
-                "params": {
-                  "field": 1,
-                  "bars": 2,
-                  "voices": 4,
-                  "octave": 3,
-                  "spread": 90,
-                  "change": 42,
-                  "tension": 30
-                },
-                "handEdited": false,
-                "pattern": null
-              },
-              {
-                "seed": 3955159562,
+                "seed": 1166996541,
                 "params": {
                   "field": 2,
-                  "bars": 2,
-                  "voices": 3,
-                  "octave": 3,
-                  "spread": 78,
-                  "change": 20,
-                  "tension": 12
+                  "bars": 3,
+                  "voices": 2,
+                  "octave": 2,
+                  "spread": 72,
+                  "change": 12,
+                  "tension": 10
                 },
                 "handEdited": false,
                 "pattern": null
               },
               {
-                "seed": 3971937181,
+                "seed": 3371939548,
+                "params": {
+                  "field": 2,
+                  "bars": 3,
+                  "voices": 2,
+                  "octave": 2,
+                  "spread": 47,
+                  "change": 12,
+                  "tension": 10
+                },
+                "handEdited": false,
+                "pattern": null
+              },
+              {
+                "seed": 3422272405,
+                "params": {
+                  "field": 2,
+                  "bars": 3,
+                  "voices": 2,
+                  "octave": 2,
+                  "spread": 72,
+                  "change": 0,
+                  "tension": 10
+                },
+                "handEdited": false,
+                "pattern": null
+              },
+              {
+                "seed": 3405494786,
+                "params": {
+                  "field": 2,
+                  "bars": 3,
+                  "voices": 2,
+                  "octave": 2,
+                  "spread": 72,
+                  "change": 24,
+                  "tension": 17
+                },
+                "handEdited": false,
+                "pattern": null
+              },
+              {
+                "seed": 3321606691,
                 "params": {
                   "field": 1,
                   "bars": 3,
-                  "voices": 3,
-                  "octave": 3,
-                  "spread": 78,
-                  "change": 30,
-                  "tension": 12
+                  "voices": 2,
+                  "octave": 2,
+                  "spread": 72,
+                  "change": 12,
+                  "tension": 10
                 },
                 "handEdited": false,
                 "pattern": null
               },
               {
-                "seed": 3921604324,
-                "params": {
-                  "field": 1,
-                  "bars": 2,
-                  "voices": 3,
-                  "octave": 4,
-                  "spread": 86,
-                  "change": 20,
-                  "tension": 12
-                },
-                "handEdited": false,
-                "pattern": null
-              },
-              {
-                "seed": 3938381943,
+                "seed": 3304829072,
                 "params": {
                   "field": 4,
-                  "bars": 2,
-                  "voices": 3,
-                  "octave": 3,
-                  "spread": 78,
-                  "change": 20,
-                  "tension": 24
+                  "bars": 3,
+                  "voices": 2,
+                  "octave": 2,
+                  "spread": 72,
+                  "change": 12,
+                  "tension": 10
+                },
+                "handEdited": false,
+                "pattern": null
+              },
+              {
+                "seed": 3355161929,
+                "params": {
+                  "field": 2,
+                  "bars": 3,
+                  "voices": 2,
+                  "octave": 2,
+                  "spread": 88,
+                  "change": 12,
+                  "tension": 10
+                },
+                "handEdited": false,
+                "pattern": null
+              },
+              {
+                "seed": 3338384310,
+                "params": {
+                  "field": 0,
+                  "bars": 3,
+                  "voices": 2,
+                  "octave": 2,
+                  "spread": 72,
+                  "change": 12,
+                  "tension": 10
                 },
                 "handEdited": false,
                 "pattern": null
@@ -154,22 +154,22 @@
             "mute": false,
             "solo": false,
             "monitor": true,
-            "level": 0.3,
+            "level": 0.33,
             "sound": {
               "engineVersion": 2,
-              "presetId": "drone-air-v1",
+              "presetId": "drone-frozen-v1",
               "params": {
-                "body": 0,
-                "tone": 72,
-                "motion": 58,
-                "air": 72,
-                "shimmer": 42,
-                "width": 88,
-                "attack": 72,
-                "release": 90
+                "body": 3,
+                "tone": 54,
+                "motion": 16,
+                "air": 8,
+                "shimmer": 58,
+                "width": 64,
+                "attack": 82,
+                "release": 92
               },
               "pan": 0,
-              "delaySend": 18,
+              "delaySend": 0,
               "reverbSend": 62
             },
             "midi": {
@@ -179,129 +179,129 @@
             "automation": []
           },
           {
-            "id": "synth-selected-drift-2",
-            "type": "synth",
-            "name": "Drift Line",
-            "color": "cobalt",
-            "seed": 3542292981,
+            "id": "resonator-selected-drift-2",
+            "type": "resonator",
+            "name": "Glass Drops",
+            "color": "amber",
+            "seed": 1519576826,
             "params": {
-              "style": 5,
+              "style": 0,
               "steps": 64,
-              "density": 22,
-              "range": 2,
+              "density": 9,
               "octave": 4,
-              "gate": 94,
-              "repeat": 66
+              "range": 1,
+              "length": 68,
+              "dynamics": 62
             },
             "slots": [
               {
-                "seed": 3542292981,
-                "params": {
-                  "style": 5,
-                  "steps": 64,
-                  "density": 22,
-                  "range": 2,
-                  "octave": 4,
-                  "gate": 94,
-                  "repeat": 66
-                },
-                "handEdited": false,
-                "pattern": null
-              },
-              {
-                "seed": 3525515362,
+                "seed": 1519576826,
                 "params": {
                   "style": 0,
                   "steps": 64,
-                  "density": 32,
-                  "range": 2,
+                  "density": 9,
                   "octave": 4,
-                  "gate": 94,
-                  "repeat": 58
+                  "range": 1,
+                  "length": 68,
+                  "dynamics": 62
                 },
                 "handEdited": false,
                 "pattern": null
               },
               {
-                "seed": 3508737743,
+                "seed": 2797105635,
                 "params": {
-                  "style": 5,
+                  "style": 0,
                   "steps": 64,
-                  "density": 11,
-                  "range": 2,
+                  "density": 9,
                   "octave": 4,
-                  "gate": 100,
-                  "repeat": 86
+                  "range": 1,
+                  "length": 92,
+                  "dynamics": 62
                 },
                 "handEdited": false,
                 "pattern": null
               },
               {
-                "seed": 3491960124,
+                "seed": 2813883254,
                 "params": {
-                  "style": 3,
+                  "style": 0,
                   "steps": 64,
-                  "density": 44,
-                  "range": 3,
+                  "density": 4,
                   "octave": 4,
-                  "gate": 94,
-                  "repeat": 66
+                  "range": 1,
+                  "length": 82,
+                  "dynamics": 62
                 },
                 "handEdited": false,
                 "pattern": null
               },
               {
-                "seed": 3475182505,
+                "seed": 2830660873,
                 "params": {
-                  "style": 5,
+                  "style": 0,
                   "steps": 64,
-                  "density": 14,
-                  "range": 2,
+                  "density": 17,
+                  "octave": 4,
+                  "range": 1,
+                  "length": 68,
+                  "dynamics": 58
+                },
+                "handEdited": false,
+                "pattern": null
+              },
+              {
+                "seed": 2847438492,
+                "params": {
+                  "style": 0,
+                  "steps": 64,
+                  "density": 9,
                   "octave": 3,
-                  "gate": 100,
-                  "repeat": 66
+                  "range": 1,
+                  "length": 68,
+                  "dynamics": 62
                 },
                 "handEdited": false,
                 "pattern": null
               },
               {
-                "seed": 3458404886,
+                "seed": 2864216111,
                 "params": {
-                  "style": 5,
+                  "style": 0,
                   "steps": 64,
-                  "density": 22,
-                  "range": 2,
+                  "density": 9,
                   "octave": 4,
-                  "gate": 94,
-                  "repeat": 94
+                  "range": 1,
+                  "length": 68,
+                  "dynamics": 64
                 },
                 "handEdited": false,
                 "pattern": null
               },
               {
-                "seed": 3441627267,
+                "seed": 2880993730,
                 "params": {
-                  "style": 1,
+                  "style": 0,
                   "steps": 64,
-                  "density": 22,
-                  "range": 2,
-                  "octave": 5,
-                  "gate": 78,
-                  "repeat": 66
-                },
-                "handEdited": false,
-                "pattern": null
-              },
-              {
-                "seed": 3424849648,
-                "params": {
-                  "style": 4,
-                  "steps": 64,
-                  "density": 38,
-                  "range": 2,
+                  "density": 9,
                   "octave": 4,
-                  "gate": 94,
-                  "repeat": 48
+                  "range": 1,
+                  "length": 32,
+                  "dynamics": 38
+                },
+                "handEdited": false,
+                "pattern": null
+              },
+              {
+                "seed": 2897771349,
+                "params": {
+                  "style": 0,
+                  "steps": 64,
+                  "density": 13,
+                  "octave": 4,
+                  "range": 2,
+                  "length": 68,
+                  "dynamics": 62
                 },
                 "handEdited": false,
                 "pattern": null
@@ -319,23 +319,23 @@
             "mute": false,
             "solo": false,
             "monitor": true,
-            "level": 0.32,
+            "level": 0.28,
             "sound": {
               "engineVersion": 2,
-              "presetId": "synth-soft-v2",
+              "presetId": "resonator-bowl-v1",
               "params": {
-                "wave": 0,
-                "shape": 18,
-                "cutoff": 48,
-                "resonance": 12,
-                "envelope": 38,
-                "attack": 22,
-                "release": 58,
-                "glide": 18
+                "material": 3,
+                "exciter": 1,
+                "tone": 51,
+                "decay": 92,
+                "damper": 19,
+                "position": 40,
+                "sympathy": 61,
+                "width": 90
               },
-              "pan": 8,
-              "delaySend": 34,
-              "reverbSend": 66
+              "pan": 14,
+              "delaySend": 52,
+              "reverbSend": 77
             },
             "midi": {
               "portId": null,
@@ -346,10 +346,14 @@
         ],
         "mix": {
           "delayDivision": 0,
-          "delayFeedback": 66,
-          "delayReturn": 30,
-          "reverbReturn": 74,
-          "masterCharacter": 8
+          "delayType": 1,
+          "delayFeedback": 45,
+          "delayWear": 18,
+          "delayDrive": 16,
+          "delayReturn": 32,
+          "reverbType": 1,
+          "reverbReturn": 66,
+          "masterCharacter": 4
         }
       }
     }
@@ -361,7 +365,7 @@
       "name": "Intro",
       "assignments": {
         "drone-selected-drift-1": 2,
-        "synth-selected-drift-2": 2
+        "resonator-selected-drift-2": 2
       }
     },
     {
@@ -369,7 +373,7 @@
       "name": "Groove",
       "assignments": {
         "drone-selected-drift-1": 0,
-        "synth-selected-drift-2": 0
+        "resonator-selected-drift-2": 0
       }
     },
     {
@@ -377,7 +381,7 @@
       "name": "Variation",
       "assignments": {
         "drone-selected-drift-1": 5,
-        "synth-selected-drift-2": 5
+        "resonator-selected-drift-2": 5
       }
     },
     {
@@ -385,14 +389,14 @@
       "name": "Peak",
       "assignments": {
         "drone-selected-drift-1": 3,
-        "synth-selected-drift-2": 3
+        "resonator-selected-drift-2": 3
       }
     }
   ],
   "settings": {
-    "genre": "Ambient Techno & Breakbeats",
+    "genre": "Beatless Ambient",
     "demo": true
   },
   "createdAt": 1788170400000,
-  "updatedAt": 1788170400000
+  "updatedAt": 1797156000000
 }

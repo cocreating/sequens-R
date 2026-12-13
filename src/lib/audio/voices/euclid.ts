@@ -4,7 +4,8 @@ import type { SoundState } from '../sound';
 const MIN_GAIN = 0.0001;
 const RING_PAN = [-0.82, 0, 0.82] as const;
 const RING_DECAY = [1.14, 0.82, 0.58] as const;
-const RING_HARMONIC = [1.618, 2.414, 3.236] as const;
+const RING_BODY_RATIO = [2, 2, 3] as const;
+const RING_METAL_RATIO = [1.618, 2.414, 3.236] as const;
 
 function clamp(value: number, min: number, max: number): number {
   return Math.max(min, Math.min(max, value));
@@ -33,7 +34,7 @@ export function euclidDecaySeconds(decay: number, ring: number): number {
 }
 
 export function euclidToneCutoffHz(tone: number, ring: number): number {
-  const normalizedRing = Math.max(0, Math.min(RING_HARMONIC.length - 1, Math.round(ring)));
+  const normalizedRing = Math.max(0, Math.min(RING_METAL_RATIO.length - 1, Math.round(ring)));
   const base = 300 * 2 ** (clamp(tone, 0, 100) / 100 * 5.1);
   return Math.min(16_000, base * (0.78 + normalizedRing * 0.22));
 }
@@ -105,29 +106,35 @@ export class EuclidVoice {
     const frequency = frequencyForEuclidMidi(event.pitch);
     const releaseEnd = start + euclidDecaySeconds(this.#sound.params.decay ?? 45, ringIndex);
     const peak = euclidVelocityGain(event.velocity, ringIndex);
-    const overtoneAmount = 0.035 + tone ** 1.35 * (0.07 + ringIndex * 0.035);
-    const modulationDepth = frequency * (0.018 + tone ** 1.5 * (0.18 + ringIndex * 0.04));
+    const velocity = clamp(event.velocity / 127, 0.01, 1);
+    const metal = tone ** 1.5;
+    const bodyRatio = RING_BODY_RATIO[ringIndex]!;
+    const overtoneRatio = bodyRatio + (RING_METAL_RATIO[ringIndex]! - bodyRatio) * metal;
+    const overtoneAmount = 0.045 + velocity * (0.045 + metal * (0.09 + ringIndex * 0.035));
+    const modulationDepth = frequency * (0.012 + metal * (0.18 + ringIndex * 0.04)) * (0.4 + velocity * 0.6);
 
     hold(ring.envelope.gain, time);
     if (wasActive) ring.envelope.gain.linearRampToValueAtTime(MIN_GAIN, start);
     else ring.envelope.gain.setValueAtTime(MIN_GAIN, start);
-    ring.envelope.gain.linearRampToValueAtTime(peak, start + 0.0018);
+    ring.envelope.gain.linearRampToValueAtTime(peak, start + 0.0025);
     ring.envelope.gain.exponentialRampToValueAtTime(Math.max(MIN_GAIN, peak * 0.075), start + Math.min(0.11, (releaseEnd - start) * 0.36));
     ring.envelope.gain.exponentialRampToValueAtTime(MIN_GAIN, releaseEnd);
 
     ring.carrier.frequency.setValueAtTime(frequency, start);
-    ring.overtone.frequency.setValueAtTime(frequency * RING_HARMONIC[ringIndex]!, start);
+    ring.overtone.frequency.setValueAtTime(frequency * overtoneRatio, start);
     ring.modulator.frequency.setValueAtTime(frequency * (1.97 + ringIndex * 0.27), start);
     hold(ring.modulatorGain.gain, time);
     if (wasActive) ring.modulatorGain.gain.linearRampToValueAtTime(MIN_GAIN, start);
     ring.modulatorGain.gain.setValueAtTime(modulationDepth, start);
     ring.modulatorGain.gain.exponentialRampToValueAtTime(Math.max(MIN_GAIN, modulationDepth * 0.06), start + Math.min(0.07, (releaseEnd - start) * 0.25));
     ring.modulatorGain.gain.exponentialRampToValueAtTime(MIN_GAIN, releaseEnd);
+    hold(ring.overtoneGain.gain, start);
     ring.overtoneGain.gain.setValueAtTime(overtoneAmount, start);
+    ring.overtoneGain.gain.exponentialRampToValueAtTime(0.025, start + Math.min(0.10, (releaseEnd - start) * 0.4));
 
     const cutoff = euclidToneCutoffHz(this.#sound.params.tone ?? 50, ringIndex);
     hold(ring.filter.frequency, start);
-    ring.filter.frequency.setValueAtTime(Math.max(120, cutoff * 1.85), start);
+    ring.filter.frequency.setValueAtTime(Math.max(120, cutoff * (1.05 + velocity * (0.35 + tone * 0.55))), start);
     ring.filter.frequency.exponentialRampToValueAtTime(cutoff, start + Math.min(0.14, (releaseEnd - start) * 0.52));
     ring.releaseEnd = releaseEnd;
   }
@@ -145,7 +152,7 @@ export class EuclidVoice {
         else param.setValueAtTime(value, time);
       };
       set(ring.filter.frequency, euclidToneCutoffHz(sound.params.tone ?? 50, index));
-      set(ring.filter.Q, 1.15 + index * 0.35 + clamp(sound.params.tone ?? 50, 0, 100) / 100 * 1.1);
+      set(ring.filter.Q, 0.25 + index * 0.25 + (clamp(sound.params.tone ?? 50, 0, 100) / 100) ** 2 * 1.4);
       set(ring.panner.pan, euclidRingPan(sound.params.spread ?? 42, index));
     }
   }

@@ -39,7 +39,7 @@ test('lists and loads a bundled demo project', async ({ page }) => {
   await page.getByRole('button', { name: 'Demos projects' }).click();
   await expect(page.getByRole('heading', { name: 'Demos projects' })).toBeVisible();
   await expect(page.locator('.demo-projects-list button')).toHaveCount(20);
-  for (const [genre, count] of [['Minimal Techno', 7], ['Minimal House Techno', 7], ['Ambient Techno & Breakbeats', 6]] as const) {
+  for (const [genre, count] of [['Beatless Ambient', 6], ['Dub Ambient', 7], ['Ambient Techno', 7]] as const) {
     const group = page.locator('.demo-projects-group').filter({ has: page.getByRole('heading', { name: genre, exact: true }) });
     await expect(group).toBeVisible();
     await expect(group.locator('.demo-projects-list button')).toHaveCount(count);
@@ -91,6 +91,7 @@ test('Drums mutate changes the visible 16-step pattern and reverts it', async ({
   await page.goto('/');
   const drums = page.getByRole('listitem', { name: 'Drums' });
   const steps = drums.locator('.step-lane button');
+  await expect(steps).toHaveCount(8 * 16);
   const state = () => steps.evaluateAll((buttons) => buttons.map((button) => button.getAttribute('aria-pressed')));
   const before = await state();
 

@@ -1,0 +1,33 @@
+# Checks that the committed WebAssembly kernels in src/lib/audio/wasm/ are byte-identical to a fresh
+# build of wasm/ with the toolchain pinned in rust-toolchain.toml (AD-023). Vercel never builds Rust,
+# so this is the only guard that what ships matches the Rust source.
+name: WebAssembly kernels
+
+on:
+  push:
+    paths:
+      - 'wasm/**'
+      - 'src/lib/audio/wasm/**'
+      - 'rust-toolchain.toml'
+      - 'scripts/*wasm*.mjs'
+      - '.github/workflows/wasm-verify.yml'
+  pull_request:
+    paths:
+      - 'wasm/**'
+      - 'src/lib/audio/wasm/**'
+      - 'rust-toolchain.toml'
+      - 'scripts/*wasm*.mjs'
+      - '.github/workflows/wasm-verify.yml'
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Install pinned Rust toolchain
+        run: rustup show active-toolchain || rustup toolchain install
+      - name: Rebuild and compare
+        run: node scripts/verify-wasm.mjs

@@ -1,5 +1,6 @@
 import type { NoteEvent } from '../../core/pattern';
 import type { SoundState } from '../sound';
+import { trackedCutoffHz } from '../tone';
 
 const MIN_GAIN = 0.0001;
 const SLOT_PAN = [-0.42, 0.42, -0.3, 0.3, -0.18, 0.18, -0.06, 0.06] as const;
@@ -42,7 +43,7 @@ export function pianoToneCutoffHz(tone: number): number {
 export function pianoModulationDepthHz(frequency: number, bell: number, velocity: number): number {
   const bellAmount = clamp(bell, 0, 100) / 100;
   const velocityAmount = clamp(velocity / 127, 0.01, 1);
-  return Math.min(12_000, Math.max(0, frequency) * (0.035 + bellAmount ** 1.35 * 1.05) * (0.42 + velocityAmount * 0.78));
+  return Math.min(12_000, Math.max(0, frequency) * (0.025 + bellAmount ** 1.6 * 0.92) * (0.42 + velocityAmount * 0.78));
 }
 
 export interface PianoVoiceSlotState {
@@ -63,6 +64,7 @@ export function selectPianoVoiceSlot(slots: readonly PianoVoiceSlotState[], time
 }
 
 interface PianoVoiceSlot extends PianoVoiceSlotState {
+  pitch: number;
   carrier: OscillatorNode;
   modulator: OscillatorNode;
   modulatorGain: GainNode;
@@ -108,7 +110,7 @@ export class PianoVoice {
       carrier.start();
       modulator.start();
       partial.start();
-      return { carrier, modulator, modulatorGain, partial, partialGain, filter, envelope, panner, startedAt: Number.NEGATIVE_INFINITY, releaseEnd: 0 };
+      return { pitch: 60, carrier, modulator, modulatorGain, partial, partialGain, filter, envelope, panner, startedAt: Number.NEGATIVE_INFINITY, releaseEnd: 0 };
     });
     this.#applyContinuousSound(sound, context.currentTime, false);
   }
@@ -123,16 +125,17 @@ export class PianoVoice {
     const decay = pianoDecaySeconds(this.#sound.params.decay ?? 58);
     const releaseEnd = start + decay;
     const peak = pianoVelocityGain(event.velocity);
-    const baseCutoff = pianoToneCutoffHz(this.#sound.params.tone ?? 52);
-    const attackCutoff = Math.min(18_000, baseCutoff * (1.05 + velocity * (0.65 + bell * 2.4)));
+    slot.pitch = event.pitch;
+    const baseCutoff = this.#cutoff(slot.pitch, this.#sound.params.tone ?? 52);
+    const attackCutoff = this.#cutoff(slot.pitch, this.#sound.params.tone ?? 52, 1 + velocity * (0.45 + bell * 1.75));
     const modulationDepth = pianoModulationDepthHz(frequency, this.#sound.params.bell ?? 34, event.velocity);
 
     hold(slot.envelope.gain, time);
     if (wasActive) slot.envelope.gain.linearRampToValueAtTime(MIN_GAIN, start);
     else slot.envelope.gain.setValueAtTime(MIN_GAIN, start);
     slot.carrier.frequency.setValueAtTime(frequency, start);
-    slot.modulator.frequency.setValueAtTime(frequency * 3.01, start);
-    slot.partial.frequency.setValueAtTime(frequency * 2.005, start);
+    slot.modulator.frequency.setValueAtTime(frequency * (3 + bell * 0.01), start);
+    slot.partial.frequency.setValueAtTime(frequency * (2 + bell * 0.005), start);
     slot.envelope.gain.linearRampToValueAtTime(peak, start + 0.003);
     slot.envelope.gain.exponentialRampToValueAtTime(Math.max(MIN_GAIN, peak * (0.16 + (1 - bell) * 0.1)), start + decay * 0.34);
     slot.envelope.gain.exponentialRampToValueAtTime(MIN_GAIN, releaseEnd);
@@ -141,7 +144,12 @@ export class PianoVoice {
     slot.modulatorGain.gain.setValueAtTime(modulationDepth, start);
     slot.modulatorGain.gain.exponentialRampToValueAtTime(Math.max(MIN_GAIN, modulationDepth * 0.055), start + Math.min(0.42, decay * 0.38));
     slot.modulatorGain.gain.exponentialRampToValueAtTime(MIN_GAIN, releaseEnd);
-    slot.partialGain.gain.setValueAtTime(0.018 + bell * (0.08 + velocity * 0.14), start);
+    // The upper partial speaks on impact and leaves a quieter harmonic body.
+    const impact = 0.08 + velocity * (0.08 + bell * 0.14);
+    hold(slot.partialGain.gain, start);
+    slot.partialGain.gain.setValueAtTime(impact, start);
+    slot.partialGain.gain.exponentialRampToValueAtTime(0.035 + (1 - bell) * 0.035, start + decay * 0.28);
+    slot.partialGain.gain.exponentialRampToValueAtTime(MIN_GAIN, releaseEnd);
 
     hold(slot.filter.frequency, start);
     slot.filter.frequency.setValueAtTime(attackCutoff, start);
@@ -149,6 +157,10 @@ export class PianoVoice {
 
     slot.startedAt = start;
     slot.releaseEnd = releaseEnd;
+  }
+
+  #cutoff(pitch: number, tone: number, multiplier = 1): number {
+    return trackedCutoffHz(pianoToneCutoffHz(tone) * multiplier, pitch, 60, 0.2, this.#context.sampleRate);
   }
 
   applySound(sound: Readonly<SoundState>, time: number): void {
@@ -163,8 +175,8 @@ export class PianoVoice {
       else param.setValueAtTime(value, time);
     };
     for (const slot of this.#slots) {
-      set(slot.filter.frequency, pianoToneCutoffHz(sound.params.tone ?? 52));
-      set(slot.filter.Q, 0.62 + clamp(sound.params.bell ?? 34, 0, 100) / 100 * 1.15);
+      set(slot.filter.frequency, this.#cutoff(slot.pitch, sound.params.tone ?? 52));
+      set(slot.filter.Q, 0.25 + (clamp(sound.params.bell ?? 34, 0, 100) / 100) ** 2 * 1.3);
     }
     set(this.#outputBus.gain, 0.72);
     set(this.#tremoloLfo.frequency, 4.1 + tremolo * 2.8, 0.04);

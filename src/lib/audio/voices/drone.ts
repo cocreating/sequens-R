@@ -1,5 +1,6 @@
 import type { NoteEvent } from '../../core/pattern';
 import type { SoundState } from '../sound';
+import { trackedCutoffHz } from '../tone';
 
 const MIN_GAIN = 0.0001;
 const SLOT_PAN = [-0.72, 0.72, -0.34, 0.34] as const;
@@ -79,6 +80,7 @@ interface DroneVoiceSlot {
   envelope: GainNode;
   panner: StereoPannerNode;
   panMotionDepth: GainNode;
+  pitch: number;
   frequency: number;
   releaseEnd: number;
 }
@@ -90,6 +92,7 @@ export class DroneVoice {
   readonly #filterMotion: OscillatorNode;
   readonly #filterMotionDepth: GainNode;
   readonly #panMotion: OscillatorNode;
+  readonly #partialMotionDepth: GainNode;
   readonly #airSource: AudioBufferSourceNode;
   readonly #airFilter: BiquadFilterNode;
   readonly #airGain: GainNode;
@@ -109,6 +112,8 @@ export class DroneVoice {
     this.#filterMotion.connect(this.#filterMotionDepth);
     this.#filterMotion.start();
     this.#panMotion = new OscillatorNode(context, { type: 'sine', frequency: 0.021 });
+    this.#partialMotionDepth = new GainNode(context, { gain: 0 });
+    this.#panMotion.connect(this.#partialMotionDepth);
     this.#panMotion.start();
 
     this.#airSource = new AudioBufferSourceNode(context, { buffer: createNoiseBuffer(context), loop: true });
@@ -135,6 +140,7 @@ export class DroneVoice {
       this.#airGain.connect(mix);
       mix.connect(filter).connect(envelope).connect(panner).connect(this.#output);
       this.#filterMotionDepth.connect(filter.detune);
+      this.#partialMotionDepth.connect(secondary.detune);
       this.#panMotion.connect(panMotionDepth).connect(panner.pan);
       primary.start();
       secondary.start();
@@ -148,6 +154,7 @@ export class DroneVoice {
         envelope,
         panner,
         panMotionDepth,
+        pitch: 45,
         frequency,
         releaseEnd: 0,
       };
@@ -160,7 +167,7 @@ export class DroneVoice {
     const slot = this.#slots[lane]!;
     const frequency = frequencyForDroneMidi(event.pitch);
     const ratio = droneHarmonicRatio(this.#sound.params.body ?? 1);
-    const active = slot.releaseEnd >= time - 0.002;
+    const active = slot.releaseEnd > 0 && slot.releaseEnd >= time - 0.002;
     const motion = droneMotionSeconds(this.#sound.params.motion ?? 35);
     const transition = active ? motion : 0;
 
@@ -174,6 +181,11 @@ export class DroneVoice {
       slot.secondary.frequency.setValueAtTime(frequency * ratio, time);
     }
     slot.frequency = frequency;
+    slot.pitch = event.pitch;
+    const cutoff = this.#cutoff(slot.pitch, this.#sound.params.tone ?? 38);
+    hold(slot.filter.frequency, time);
+    if (active) slot.filter.frequency.exponentialRampToValueAtTime(cutoff, time + transition);
+    else slot.filter.frequency.setValueAtTime(cutoff, time);
 
     const peak = droneVelocityGain(event.velocity);
     const attack = droneAttackSeconds(this.#sound.params.attack ?? 45);
@@ -184,6 +196,10 @@ export class DroneVoice {
     slot.envelope.gain.linearRampToValueAtTime(peak, time + (active ? Math.min(0.5, transition) : attack));
     slot.envelope.gain.setTargetAtTime(MIN_GAIN, noteEnd, Math.max(0.06, release / 4.6));
     slot.releaseEnd = noteEnd + release;
+  }
+
+  #cutoff(pitch: number, tone: number): number {
+    return trackedCutoffHz(droneCutoffHz(tone), pitch, 45, 0.24, this.#context.sampleRate);
   }
 
   applySound(sound: Readonly<SoundState>, time: number): void {
@@ -207,6 +223,7 @@ export class DroneVoice {
     set(this.#filterMotion.frequency, 0.012 + motion ** 1.3 * 0.075, 0.08);
     set(this.#filterMotionDepth.gain, motion * 185, 0.1);
     set(this.#panMotion.frequency, 0.009 + motion * 0.038, 0.08);
+    set(this.#partialMotionDepth.gain, motion * shimmer * 4, 0.1);
     set(this.#airGain.gain, air * 0.02, 0.08);
     set(this.#airFilter.frequency, 1_600 + tone / 100 * 6_800, 0.08);
 
@@ -214,8 +231,8 @@ export class DroneVoice {
       const slot = this.#slots[index]!;
       set(slot.secondaryGain.gain, BODY_LEVELS[body]! + shimmer * (body === 3 ? 0.24 : 0.15), 0.08);
       set(slot.secondary.frequency, slot.frequency * ratio, 0.1);
-      set(slot.filter.frequency, droneCutoffHz(tone), 0.08);
-      set(slot.filter.Q, 0.62 + shimmer * 1.3, 0.08);
+      set(slot.filter.frequency, this.#cutoff(slot.pitch, tone), 0.08);
+      set(slot.filter.Q, 0.25 + shimmer ** 2 * 1.45, 0.08);
       set(slot.panner.pan, SLOT_PAN[index]! * width, 0.08);
       set(slot.panMotionDepth.gain, (index % 2 === 0 ? 1 : -1) * motion * width * 0.16, 0.1);
     }
@@ -245,7 +262,7 @@ export class DroneVoice {
     }
     for (const node of [
       this.#filterMotion, this.#filterMotionDepth, this.#panMotion, this.#airSource,
-      this.#airFilter, this.#airGain, this.#output, this.#dcBlocker,
+      this.#airFilter, this.#airGain, this.#partialMotionDepth, this.#output, this.#dcBlocker,
     ]) node.disconnect();
   }
 

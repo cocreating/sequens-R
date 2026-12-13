@@ -1,5 +1,5 @@
 {
-  "schemaVersion": 8,
+  "schemaVersion": 9,
   "id": "demo-project-bucharest-tick",
   "name": "Bucharest Tick",
   "racks": [
@@ -7,7 +7,7 @@
       "id": "rack-bucharest-tick",
       "name": "Bucharest Tick Rack",
       "state": {
-        "bpm": 123,
+        "bpm": 93,
         "key": {
           "root": 2,
           "scale": "minor"
@@ -16,83 +16,41 @@
           {
             "id": "drums-bucharest-tick-1",
             "type": "drums",
-            "name": "Tick Floor",
+            "name": "Room Tick",
             "color": "ember",
-            "seed": 1423714385,
+            "seed": 2627945704,
             "params": {
               "steps": 32,
-              "groove": 1,
-              "swing": 38,
+              "groove": 3,
+              "swing": 26,
               "humanize": 16,
               "overrideLanes": 255,
-              "lane0": 286331153,
+              "lane0": 65537,
               "lane1": 0,
-              "lane2": 1149781128,
+              "lane2": 0,
               "lane3": 0,
               "lane4": 0,
               "lane5": 0,
-              "lane6": 538976288,
-              "lane7": 134219776,
+              "lane6": 536879104,
+              "lane7": 0,
               "mutationDepth": 0
             },
             "slots": [
               {
-                "seed": 1423714385,
+                "seed": 2627945704,
                 "params": {
                   "steps": 32,
-                  "groove": 1,
-                  "swing": 38,
+                  "groove": 3,
+                  "swing": 26,
                   "humanize": 16,
                   "overrideLanes": 255,
-                  "lane0": 286331153,
+                  "lane0": 65537,
                   "lane1": 0,
-                  "lane2": 1149781128,
+                  "lane2": 0,
                   "lane3": 0,
                   "lane4": 0,
                   "lane5": 0,
-                  "lane6": 538976288,
-                  "lane7": 134219776,
-                  "mutationDepth": 0
-                },
-                "handEdited": false,
-                "pattern": null
-              },
-              {
-                "seed": 1406936766,
-                "params": {
-                  "steps": 32,
-                  "groove": 1,
-                  "swing": 38,
-                  "humanize": 16,
-                  "overrideLanes": 255,
-                  "lane0": 286331153,
-                  "lane1": 0,
-                  "lane2": 1149781128,
-                  "lane3": 0,
-                  "lane4": 0,
-                  "lane5": 0,
-                  "lane6": 1679826976,
-                  "lane7": 4160751616,
-                  "mutationDepth": 0
-                },
-                "handEdited": false,
-                "pattern": null
-              },
-              {
-                "seed": 1390159147,
-                "params": {
-                  "steps": 32,
-                  "groove": 1,
-                  "swing": 27,
-                  "humanize": 10,
-                  "overrideLanes": 255,
-                  "lane0": 16843009,
-                  "lane1": 0,
-                  "lane2": 67634184,
-                  "lane3": 0,
-                  "lane4": 0,
-                  "lane5": 0,
-                  "lane6": 0,
+                  "lane6": 536879104,
                   "lane7": 0,
                   "mutationDepth": 0
                 },
@@ -100,83 +58,20 @@
                 "pattern": null
               },
               {
-                "seed": 1373381528,
+                "seed": 3563546853,
                 "params": {
                   "steps": 32,
-                  "groove": 1,
-                  "swing": 38,
+                  "groove": 3,
+                  "swing": 26,
                   "humanize": 16,
                   "overrideLanes": 255,
-                  "lane0": 286331153,
+                  "lane0": 1,
                   "lane1": 0,
-                  "lane2": 1440568797,
+                  "lane2": 0,
                   "lane3": 0,
                   "lane4": 0,
                   "lane5": 0,
-                  "lane6": 538976288,
-                  "lane7": 4160751616,
-                  "mutationDepth": 0
-                },
-                "handEdited": false,
-                "pattern": null
-              },
-              {
-                "seed": 1490824861,
-                "params": {
-                  "steps": 32,
-                  "groove": 1,
-                  "swing": 38,
-                  "humanize": 16,
-                  "overrideLanes": 255,
-                  "lane0": 286331153,
-                  "lane1": 0,
-                  "lane2": 1149781128,
-                  "lane3": 0,
-                  "lane4": 0,
-                  "lane5": 0,
-                  "lane6": 1077952576,
-                  "lane7": 268439552,
-                  "mutationDepth": 0
-                },
-                "handEdited": false,
-                "pattern": null
-              },
-              {
-                "seed": 1474047242,
-                "params": {
-                  "steps": 32,
-                  "groove": 1,
-                  "swing": 38,
-                  "humanize": 16,
-                  "overrideLanes": 255,
-                  "lane0": 286331153,
-                  "lane1": 0,
-                  "lane2": 1149781128,
-                  "lane3": 0,
-                  "lane4": 0,
-                  "lane5": 0,
-                  "lane6": 2155905152,
-                  "lane7": 134219776,
-                  "mutationDepth": 0
-                },
-                "handEdited": false,
-                "pattern": null
-              },
-              {
-                "seed": 1457269623,
-                "params": {
-                  "steps": 32,
-                  "groove": 1,
-                  "swing": 19,
-                  "humanize": 0,
-                  "overrideLanes": 255,
-                  "lane0": 286331153,
-                  "lane1": 0,
-                  "lane2": 1140868096,
-                  "lane3": 0,
-                  "lane4": 0,
-                  "lane5": 0,
-                  "lane6": 0,
+                  "lane6": 8192,
                   "lane7": 0,
                   "mutationDepth": 0
                 },
@@ -184,21 +79,126 @@
                 "pattern": null
               },
               {
-                "seed": 1440492004,
+                "seed": 3513213996,
                 "params": {
                   "steps": 32,
-                  "groove": 1,
-                  "swing": 38,
+                  "groove": 3,
+                  "swing": 26,
                   "humanize": 16,
                   "overrideLanes": 255,
-                  "lane0": 286331153,
+                  "lane0": 1,
                   "lane1": 0,
-                  "lane2": 1149781128,
+                  "lane2": 0,
                   "lane3": 0,
                   "lane4": 0,
                   "lane5": 0,
-                  "lane6": 3961528352,
-                  "lane7": 3959425024,
+                  "lane6": 8192,
+                  "lane7": 0,
+                  "mutationDepth": 0
+                },
+                "handEdited": false,
+                "pattern": null
+              },
+              {
+                "seed": 3529991615,
+                "params": {
+                  "steps": 32,
+                  "groove": 3,
+                  "swing": 26,
+                  "humanize": 16,
+                  "overrideLanes": 255,
+                  "lane0": 65537,
+                  "lane1": 0,
+                  "lane2": 0,
+                  "lane3": 0,
+                  "lane4": 0,
+                  "lane5": 0,
+                  "lane6": 536879105,
+                  "lane7": 0,
+                  "mutationDepth": 0
+                },
+                "handEdited": false,
+                "pattern": null
+              },
+              {
+                "seed": 3479658758,
+                "params": {
+                  "steps": 32,
+                  "groove": 3,
+                  "swing": 26,
+                  "humanize": 16,
+                  "overrideLanes": 255,
+                  "lane0": 0,
+                  "lane1": 0,
+                  "lane2": 0,
+                  "lane3": 0,
+                  "lane4": 0,
+                  "lane5": 0,
+                  "lane6": 536879104,
+                  "lane7": 0,
+                  "mutationDepth": 0
+                },
+                "handEdited": false,
+                "pattern": null
+              },
+              {
+                "seed": 3496436377,
+                "params": {
+                  "steps": 32,
+                  "groove": 3,
+                  "swing": 26,
+                  "humanize": 16,
+                  "overrideLanes": 255,
+                  "lane0": 65537,
+                  "lane1": 0,
+                  "lane2": 0,
+                  "lane3": 0,
+                  "lane4": 0,
+                  "lane5": 0,
+                  "lane6": 1073758208,
+                  "lane7": 0,
+                  "mutationDepth": 0
+                },
+                "handEdited": false,
+                "pattern": null
+              },
+              {
+                "seed": 3446103520,
+                "params": {
+                  "steps": 32,
+                  "groove": 3,
+                  "swing": 26,
+                  "humanize": 16,
+                  "overrideLanes": 255,
+                  "lane0": 65536,
+                  "lane1": 0,
+                  "lane2": 0,
+                  "lane3": 0,
+                  "lane4": 0,
+                  "lane5": 0,
+                  "lane6": 536870912,
+                  "lane7": 0,
+                  "mutationDepth": 0
+                },
+                "handEdited": false,
+                "pattern": null
+              },
+              {
+                "seed": 3462881139,
+                "params": {
+                  "steps": 32,
+                  "groove": 3,
+                  "swing": 26,
+                  "humanize": 16,
+                  "overrideLanes": 255,
+                  "lane0": 65537,
+                  "lane1": 0,
+                  "lane2": 0,
+                  "lane3": 0,
+                  "lane4": 0,
+                  "lane5": 0,
+                  "lane6": 65537,
+                  "lane7": 0,
                   "mutationDepth": 0
                 },
                 "handEdited": false,
@@ -217,18 +217,18 @@
             "mute": false,
             "solo": false,
             "monitor": true,
-            "level": 0.42,
+            "level": 0.26,
             "sound": {
               "engineVersion": 2,
-              "presetId": "drums-odd-v2",
+              "presetId": "drums-core-v2",
               "params": {
-                "tone": 65,
-                "punch": 58,
-                "decay": 42
+                "tone": 33,
+                "punch": 37,
+                "decay": 38
               },
               "pan": 0,
-              "delaySend": 6,
-              "reverbSend": 14
+              "delaySend": 0,
+              "reverbSend": 24
             },
             "midi": {
               "portId": null,
@@ -239,180 +239,180 @@
           {
             "id": "euclid-bucharest-tick-2",
             "type": "euclid",
-            "name": "Skein Off",
+            "name": "Faint Markers",
             "color": "teal",
-            "seed": 3548475809,
+            "seed": 3348763085,
             "params": {
-              "steps1": 9,
-              "hits1": 2,
-              "rotation1": 2,
-              "note1": 46,
-              "steps2": 11,
-              "hits2": 3,
-              "rotation2": 5,
-              "note2": 53,
-              "steps3": 13,
-              "hits3": 4,
+              "steps1": 13,
+              "hits1": 1,
+              "rotation1": 4,
+              "note1": 50,
+              "steps2": 15,
+              "hits2": 1,
+              "rotation2": 9,
+              "note2": 57,
+              "steps3": 16,
+              "hits3": 0,
               "rotation3": 7,
-              "note3": 60,
+              "note3": 65,
               "separateChannels": 0
             },
             "slots": [
               {
-                "seed": 3548475809,
+                "seed": 3348763085,
                 "params": {
-                  "steps1": 9,
-                  "hits1": 2,
-                  "rotation1": 2,
-                  "note1": 46,
-                  "steps2": 11,
-                  "hits2": 3,
-                  "rotation2": 5,
-                  "note2": 53,
-                  "steps3": 13,
-                  "hits3": 4,
-                  "rotation3": 7,
-                  "note3": 60,
-                  "separateChannels": 0
-                },
-                "handEdited": false,
-                "pattern": null
-              },
-              {
-                "seed": 3531698190,
-                "params": {
-                  "steps1": 9,
-                  "hits1": 2,
-                  "rotation1": 3,
-                  "note1": 46,
-                  "steps2": 11,
-                  "hits2": 3,
-                  "rotation2": 7,
-                  "note2": 53,
-                  "steps3": 13,
-                  "hits3": 4,
-                  "rotation3": 10,
-                  "note3": 60,
-                  "separateChannels": 0
-                },
-                "handEdited": false,
-                "pattern": null
-              },
-              {
-                "seed": 3514920571,
-                "params": {
-                  "steps1": 9,
-                  "hits1": 0,
+                  "steps1": 13,
+                  "hits1": 1,
                   "rotation1": 4,
-                  "note1": 46,
-                  "steps2": 11,
+                  "note1": 50,
+                  "steps2": 15,
+                  "hits2": 1,
+                  "rotation2": 9,
+                  "note2": 57,
+                  "steps3": 16,
+                  "hits3": 0,
+                  "rotation3": 7,
+                  "note3": 65,
+                  "separateChannels": 0
+                },
+                "handEdited": false,
+                "pattern": null
+              },
+              {
+                "seed": 665791468,
+                "params": {
+                  "steps1": 13,
+                  "hits1": 1,
+                  "rotation1": 5,
+                  "note1": 50,
+                  "steps2": 15,
+                  "hits2": 1,
+                  "rotation2": 9,
+                  "note2": 57,
+                  "steps3": 16,
+                  "hits3": 0,
+                  "rotation3": 7,
+                  "note3": 65,
+                  "separateChannels": 0
+                },
+                "handEdited": false,
+                "pattern": null
+              },
+              {
+                "seed": 716124325,
+                "params": {
+                  "steps1": 13,
+                  "hits1": 1,
+                  "rotation1": 4,
+                  "note1": 50,
+                  "steps2": 15,
+                  "hits2": 0,
+                  "rotation2": 9,
+                  "note2": 57,
+                  "steps3": 16,
+                  "hits3": 0,
+                  "rotation3": 7,
+                  "note3": 65,
+                  "separateChannels": 0
+                },
+                "handEdited": false,
+                "pattern": null
+              },
+              {
+                "seed": 699346706,
+                "params": {
+                  "steps1": 13,
+                  "hits1": 1,
+                  "rotation1": 4,
+                  "note1": 50,
+                  "steps2": 15,
                   "hits2": 2,
                   "rotation2": 9,
-                  "note2": 53,
-                  "steps3": 13,
-                  "hits3": 3,
-                  "rotation3": 0,
-                  "note3": 60,
+                  "note2": 57,
+                  "steps3": 16,
+                  "hits3": 0,
+                  "rotation3": 7,
+                  "note3": 65,
                   "separateChannels": 0
                 },
                 "handEdited": false,
                 "pattern": null
               },
               {
-                "seed": 3498142952,
+                "seed": 615458611,
                 "params": {
-                  "steps1": 9,
-                  "hits1": 4,
-                  "rotation1": 5,
-                  "note1": 46,
-                  "steps2": 11,
-                  "hits2": 5,
-                  "rotation2": 0,
-                  "note2": 53,
-                  "steps3": 13,
-                  "hits3": 5,
-                  "rotation3": 3,
-                  "note3": 60,
+                  "steps1": 13,
+                  "hits1": 0,
+                  "rotation1": 4,
+                  "note1": 50,
+                  "steps2": 15,
+                  "hits2": 1,
+                  "rotation2": 9,
+                  "note2": 57,
+                  "steps3": 16,
+                  "hits3": 0,
+                  "rotation3": 7,
+                  "note3": 65,
                   "separateChannels": 0
                 },
                 "handEdited": false,
                 "pattern": null
               },
               {
-                "seed": 3615586285,
+                "seed": 598680992,
                 "params": {
-                  "steps1": 9,
-                  "hits1": 2,
-                  "rotation1": 6,
-                  "note1": 46,
-                  "steps2": 11,
-                  "hits2": 3,
-                  "rotation2": 2,
-                  "note2": 53,
-                  "steps3": 13,
-                  "hits3": 4,
-                  "rotation3": 6,
-                  "note3": 60,
+                  "steps1": 13,
+                  "hits1": 1,
+                  "rotation1": 4,
+                  "note1": 50,
+                  "steps2": 15,
+                  "hits2": 1,
+                  "rotation2": 12,
+                  "note2": 57,
+                  "steps3": 16,
+                  "hits3": 0,
+                  "rotation3": 7,
+                  "note3": 65,
                   "separateChannels": 0
                 },
                 "handEdited": false,
                 "pattern": null
               },
               {
-                "seed": 3598808666,
+                "seed": 649013849,
                 "params": {
-                  "steps1": 9,
-                  "hits1": 2,
-                  "rotation1": 7,
-                  "note1": 46,
-                  "steps2": 11,
-                  "hits2": 3,
-                  "rotation2": 4,
-                  "note2": 53,
-                  "steps3": 13,
-                  "hits3": 4,
-                  "rotation3": 9,
-                  "note3": 60,
+                  "steps1": 13,
+                  "hits1": 1,
+                  "rotation1": 4,
+                  "note1": 50,
+                  "steps2": 15,
+                  "hits2": 1,
+                  "rotation2": 9,
+                  "note2": 57,
+                  "steps3": 16,
+                  "hits3": 1,
+                  "rotation3": 7,
+                  "note3": 65,
                   "separateChannels": 0
                 },
                 "handEdited": false,
                 "pattern": null
               },
               {
-                "seed": 3582031047,
+                "seed": 632236230,
                 "params": {
-                  "steps1": 9,
-                  "hits1": 2,
-                  "rotation1": 8,
-                  "note1": 46,
-                  "steps2": 11,
-                  "hits2": 3,
-                  "rotation2": 6,
-                  "note2": 53,
-                  "steps3": 13,
-                  "hits3": 4,
-                  "rotation3": 12,
-                  "note3": 60,
-                  "separateChannels": 0
-                },
-                "handEdited": false,
-                "pattern": null
-              },
-              {
-                "seed": 3565253428,
-                "params": {
-                  "steps1": 9,
-                  "hits1": 2,
-                  "rotation1": 0,
-                  "note1": 46,
-                  "steps2": 11,
-                  "hits2": 3,
-                  "rotation2": 8,
-                  "note2": 53,
-                  "steps3": 13,
-                  "hits3": 4,
-                  "rotation3": 2,
-                  "note3": 60,
+                  "steps1": 13,
+                  "hits1": 1,
+                  "rotation1": 4,
+                  "note1": 50,
+                  "steps2": 15,
+                  "hits2": 1,
+                  "rotation2": 9,
+                  "note2": 57,
+                  "steps3": 16,
+                  "hits3": 1,
+                  "rotation3": 7,
+                  "note3": 65,
                   "separateChannels": 0
                 },
                 "handEdited": false,
@@ -431,18 +431,18 @@
             "mute": false,
             "solo": false,
             "monitor": true,
-            "level": 0.12,
+            "level": 0.22,
             "sound": {
               "engineVersion": 2,
-              "presetId": "euclid-skein-v2",
+              "presetId": "euclid-core-v2",
               "params": {
-                "tone": 54,
-                "decay": 52,
-                "spread": 100
+                "tone": 34,
+                "decay": 54,
+                "spread": 72
               },
-              "pan": -16,
-              "delaySend": 22,
-              "reverbSend": 24
+              "pan": 12,
+              "delaySend": 54,
+              "reverbSend": 68
             },
             "midi": {
               "portId": null,
@@ -451,129 +451,129 @@
             "automation": []
           },
           {
-            "id": "synth-bucharest-tick-3",
-            "type": "synth",
-            "name": "Tick Hollow",
-            "color": "cobalt",
-            "seed": 1116186518,
+            "id": "drone-bucharest-tick-3",
+            "type": "drone",
+            "name": "Dust Floor",
+            "color": "graphite",
+            "seed": 1642484786,
             "params": {
-              "style": 5,
-              "steps": 64,
-              "density": 28,
-              "range": 2,
-              "octave": 4,
-              "gate": 58,
-              "repeat": 60
+              "field": 0,
+              "bars": 2,
+              "voices": 2,
+              "octave": 2,
+              "spread": 38,
+              "change": 10,
+              "tension": 8
             },
             "slots": [
               {
-                "seed": 1116186518,
+                "seed": 1642484786,
                 "params": {
-                  "style": 5,
-                  "steps": 64,
-                  "density": 28,
-                  "range": 2,
-                  "octave": 4,
-                  "gate": 58,
-                  "repeat": 60
+                  "field": 0,
+                  "bars": 2,
+                  "voices": 2,
+                  "octave": 2,
+                  "spread": 38,
+                  "change": 10,
+                  "tension": 8
                 },
                 "handEdited": false,
                 "pattern": null
               },
               {
-                "seed": 1132964137,
+                "seed": 3566494219,
                 "params": {
-                  "style": 0,
-                  "steps": 64,
-                  "density": 38,
-                  "range": 2,
-                  "octave": 4,
-                  "gate": 58,
-                  "repeat": 52
+                  "field": 0,
+                  "bars": 2,
+                  "voices": 2,
+                  "octave": 2,
+                  "spread": 13,
+                  "change": 10,
+                  "tension": 8
                 },
                 "handEdited": false,
                 "pattern": null
               },
               {
-                "seed": 1082631280,
+                "seed": 3583271838,
                 "params": {
-                  "style": 5,
-                  "steps": 64,
-                  "density": 13,
-                  "range": 2,
-                  "octave": 4,
-                  "gate": 76,
-                  "repeat": 80
+                  "field": 0,
+                  "bars": 2,
+                  "voices": 2,
+                  "octave": 2,
+                  "spread": 38,
+                  "change": 0,
+                  "tension": 8
                 },
                 "handEdited": false,
                 "pattern": null
               },
               {
-                "seed": 1099408899,
+                "seed": 3600049457,
                 "params": {
-                  "style": 3,
-                  "steps": 64,
-                  "density": 50,
-                  "range": 3,
-                  "octave": 4,
-                  "gate": 58,
-                  "repeat": 60
+                  "field": 0,
+                  "bars": 2,
+                  "voices": 2,
+                  "octave": 2,
+                  "spread": 38,
+                  "change": 22,
+                  "tension": 15
                 },
                 "handEdited": false,
                 "pattern": null
               },
               {
-                "seed": 1183296994,
+                "seed": 3616827076,
                 "params": {
-                  "style": 5,
-                  "steps": 64,
-                  "density": 17,
-                  "range": 2,
-                  "octave": 3,
-                  "gate": 68,
-                  "repeat": 60
+                  "field": 1,
+                  "bars": 2,
+                  "voices": 2,
+                  "octave": 2,
+                  "spread": 38,
+                  "change": 10,
+                  "tension": 8
                 },
                 "handEdited": false,
                 "pattern": null
               },
               {
-                "seed": 1200074613,
+                "seed": 3633604695,
                 "params": {
-                  "style": 5,
-                  "steps": 64,
-                  "density": 28,
-                  "range": 2,
-                  "octave": 4,
-                  "gate": 58,
-                  "repeat": 88
+                  "field": 2,
+                  "bars": 2,
+                  "voices": 2,
+                  "octave": 2,
+                  "spread": 38,
+                  "change": 10,
+                  "tension": 8
                 },
                 "handEdited": false,
                 "pattern": null
               },
               {
-                "seed": 1149741756,
+                "seed": 3650382314,
                 "params": {
-                  "style": 1,
-                  "steps": 64,
-                  "density": 28,
-                  "range": 2,
-                  "octave": 5,
-                  "gate": 42,
-                  "repeat": 60
+                  "field": 0,
+                  "bars": 2,
+                  "voices": 2,
+                  "octave": 2,
+                  "spread": 88,
+                  "change": 10,
+                  "tension": 8
                 },
                 "handEdited": false,
                 "pattern": null
               },
               {
-                "seed": 1166519375,
+                "seed": 3667159933,
                 "params": {
-                  "style": 4,
-                  "steps": 64,
-                  "density": 44,
-                  "range": 2,
-                  "octave": 4,
-                  "gate": 58,
-                  "repeat": 42
+                  "field": 0,
+                  "bars": 3,
+                  "voices": 2,
+                  "octave": 2,
+                  "spread": 38,
+                  "change": 10,
+                  "tension": 8
                 },
                 "handEdited": false,
                 "pattern": null
@@ -591,23 +591,23 @@
             "mute": false,
             "solo": false,
             "monitor": true,
-            "level": 0.3,
+            "level": 0.24,
             "sound": {
               "engineVersion": 2,
-              "presetId": "synth-hollow-v2",
+              "presetId": "drone-deep-v1",
               "params": {
-                "wave": 2,
-                "shape": 24,
-                "cutoff": 54,
-                "resonance": 56,
-                "envelope": 45,
-                "attack": 5,
-                "release": 44,
-                "glide": 26
+                "body": 0,
+                "tone": 18,
+                "motion": 22,
+                "air": 5,
+                "shimmer": 8,
+                "width": 54,
+                "attack": 62,
+                "release": 88
               },
-              "pan": 12,
-              "delaySend": 24,
-              "reverbSend": 22
+              "pan": 0,
+              "delaySend": 0,
+              "reverbSend": 44
             },
             "midi": {
               "portId": null,
@@ -617,11 +617,15 @@
           }
         ],
         "mix": {
-          "delayDivision": 4,
-          "delayFeedback": 58,
-          "delayReturn": 20,
-          "reverbReturn": 26,
-          "masterCharacter": 16
+          "delayDivision": 5,
+          "delayType": 1,
+          "delayFeedback": 44,
+          "delayWear": 26,
+          "delayDrive": 16,
+          "delayReturn": 35,
+          "reverbType": 1,
+          "reverbReturn": 56,
+          "masterCharacter": 4
         }
       }
     }
@@ -634,7 +638,7 @@
       "assignments": {
         "drums-bucharest-tick-1": 2,
         "euclid-bucharest-tick-2": 2,
-        "synth-bucharest-tick-3": 2
+        "drone-bucharest-tick-3": 2
       }
     },
     {
@@ -643,7 +647,7 @@
       "assignments": {
         "drums-bucharest-tick-1": 0,
         "euclid-bucharest-tick-2": 0,
-        "synth-bucharest-tick-3": 0
+        "drone-bucharest-tick-3": 0
       }
     },
     {
@@ -652,7 +656,7 @@
       "assignments": {
         "drums-bucharest-tick-1": 5,
         "euclid-bucharest-tick-2": 5,
-        "synth-bucharest-tick-3": 5
+        "drone-bucharest-tick-3": 5
       }
     },
     {
@@ -661,14 +665,14 @@
       "assignments": {
         "drums-bucharest-tick-1": 3,
         "euclid-bucharest-tick-2": 3,
-        "synth-bucharest-tick-3": 3
+        "drone-bucharest-tick-3": 3
       }
     }
   ],
   "settings": {
-    "genre": "Minimal House Techno",
+    "genre": "Dub Ambient",
     "demo": true
   },
   "createdAt": 1788170400000,
-  "updatedAt": 1788170400000
+  "updatedAt": 1797156000000
 }

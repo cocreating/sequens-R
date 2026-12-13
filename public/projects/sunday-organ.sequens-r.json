@@ -1,5 +1,5 @@
 {
-  "schemaVersion": 8,
+  "schemaVersion": 9,
   "id": "demo-project-sunday-organ",
   "name": "Sunday Organ",
   "racks": [
@@ -7,332 +7,109 @@
       "id": "rack-sunday-organ",
       "name": "Sunday Organ Rack",
       "state": {
-        "bpm": 120,
+        "bpm": 66,
         "key": {
           "root": 10,
           "scale": "minor"
         },
         "modules": [
           {
-            "id": "drums-sunday-organ-1",
-            "type": "drums",
-            "name": "Sunday Floor",
-            "color": "ember",
-            "seed": 911156061,
-            "params": {
-              "steps": 32,
-              "groove": 0,
-              "swing": 32,
-              "humanize": 11,
-              "overrideLanes": 255,
-              "lane0": 286331153,
-              "lane1": 0,
-              "lane2": 1145324612,
-              "lane3": 0,
-              "lane4": 269488144,
-              "lane5": 1073758208,
-              "lane6": 0,
-              "lane7": 0,
-              "mutationDepth": 0
-            },
-            "slots": [
-              {
-                "seed": 911156061,
-                "params": {
-                  "steps": 32,
-                  "groove": 0,
-                  "swing": 32,
-                  "humanize": 11,
-                  "overrideLanes": 255,
-                  "lane0": 286331153,
-                  "lane1": 0,
-                  "lane2": 1145324612,
-                  "lane3": 0,
-                  "lane4": 269488144,
-                  "lane5": 1073758208,
-                  "lane6": 0,
-                  "lane7": 0,
-                  "mutationDepth": 0
-                },
-                "handEdited": false,
-                "pattern": null
-              },
-              {
-                "seed": 894378442,
-                "params": {
-                  "steps": 32,
-                  "groove": 0,
-                  "swing": 32,
-                  "humanize": 11,
-                  "overrideLanes": 255,
-                  "lane0": 286331153,
-                  "lane1": 0,
-                  "lane2": 1145324612,
-                  "lane3": 0,
-                  "lane4": 269488144,
-                  "lane5": 1073758208,
-                  "lane6": 0,
-                  "lane7": 0,
-                  "mutationDepth": 0
-                },
-                "handEdited": false,
-                "pattern": null
-              },
-              {
-                "seed": 877600823,
-                "params": {
-                  "steps": 32,
-                  "groove": 0,
-                  "swing": 22,
-                  "humanize": 7,
-                  "overrideLanes": 255,
-                  "lane0": 16843009,
-                  "lane1": 0,
-                  "lane2": 67372036,
-                  "lane3": 0,
-                  "lane4": 0,
-                  "lane5": 0,
-                  "lane6": 0,
-                  "lane7": 0,
-                  "mutationDepth": 0
-                },
-                "handEdited": false,
-                "pattern": null
-              },
-              {
-                "seed": 860823204,
-                "params": {
-                  "steps": 32,
-                  "groove": 0,
-                  "swing": 32,
-                  "humanize": 11,
-                  "overrideLanes": 255,
-                  "lane0": 286331153,
-                  "lane1": 0,
-                  "lane2": 1431655765,
-                  "lane3": 0,
-                  "lane4": 269488144,
-                  "lane5": 1073758208,
-                  "lane6": 0,
-                  "lane7": 0,
-                  "mutationDepth": 0
-                },
-                "handEdited": false,
-                "pattern": null
-              },
-              {
-                "seed": 844045585,
-                "params": {
-                  "steps": 32,
-                  "groove": 0,
-                  "swing": 32,
-                  "humanize": 11,
-                  "overrideLanes": 255,
-                  "lane0": 286331153,
-                  "lane1": 0,
-                  "lane2": 1145324612,
-                  "lane3": 0,
-                  "lane4": 269488144,
-                  "lane5": 2147516416,
-                  "lane6": 0,
-                  "lane7": 0,
-                  "mutationDepth": 0
-                },
-                "handEdited": false,
-                "pattern": null
-              },
-              {
-                "seed": 827267966,
-                "params": {
-                  "steps": 32,
-                  "groove": 0,
-                  "swing": 32,
-                  "humanize": 11,
-                  "overrideLanes": 255,
-                  "lane0": 286331153,
-                  "lane1": 0,
-                  "lane2": 1145324612,
-                  "lane3": 0,
-                  "lane4": 269488144,
-                  "lane5": 1073758208,
-                  "lane6": 0,
-                  "lane7": 0,
-                  "mutationDepth": 0
-                },
-                "handEdited": false,
-                "pattern": null
-              },
-              {
-                "seed": 810490347,
-                "params": {
-                  "steps": 32,
-                  "groove": 0,
-                  "swing": 16,
-                  "humanize": 0,
-                  "overrideLanes": 255,
-                  "lane0": 286331153,
-                  "lane1": 0,
-                  "lane2": 1145324612,
-                  "lane3": 0,
-                  "lane4": 0,
-                  "lane5": 0,
-                  "lane6": 0,
-                  "lane7": 0,
-                  "mutationDepth": 0
-                },
-                "handEdited": false,
-                "pattern": null
-              },
-              {
-                "seed": 793712728,
-                "params": {
-                  "steps": 32,
-                  "groove": 0,
-                  "swing": 32,
-                  "humanize": 11,
-                  "overrideLanes": 255,
-                  "lane0": 286331153,
-                  "lane1": 0,
-                  "lane2": 1145324612,
-                  "lane3": 0,
-                  "lane4": 269488144,
-                  "lane5": 1073758208,
-                  "lane6": 0,
-                  "lane7": 0,
-                  "mutationDepth": 0
-                },
-                "handEdited": false,
-                "pattern": null
-              }
-            ],
-            "activeSlot": 0,
-            "mutation": {
-              "on": false,
-              "intensity": 2,
-              "everyNLoops": 4,
-              "revert": null
-            },
-            "shareable": true,
-            "collapsed": false,
-            "mute": false,
-            "solo": false,
-            "monitor": true,
-            "level": 0.42,
-            "sound": {
-              "engineVersion": 2,
-              "presetId": "drums-core-v2",
-              "params": {
-                "tone": 55,
-                "punch": 65,
-                "decay": 45
-              },
-              "pan": 0,
-              "delaySend": 0,
-              "reverbSend": 14
-            },
-            "midi": {
-              "portId": null,
-              "channel": 10
-            },
-            "automation": []
-          },
-          {
-            "id": "chords-sunday-organ-2",
+            "id": "chords-sunday-organ-1",
             "type": "chords",
-            "name": "Draw Line",
+            "name": "Empty Nave",
             "color": "plum",
-            "seed": 2581137561,
+            "seed": 3497375578,
             "params": {
-              "length": 4,
-              "quality": 2,
-              "duration": 16,
-              "strum": 20
+              "length": 2,
+              "quality": 4,
+              "duration": 32,
+              "strum": 19
             },
             "slots": [
               {
-                "seed": 2581137561,
+                "seed": 3497375578,
                 "params": {
-                  "length": 4,
+                  "length": 2,
+                  "quality": 4,
+                  "duration": 32,
+                  "strum": 19
+                },
+                "handEdited": false,
+                "pattern": null
+              },
+              {
+                "seed": 963370691,
+                "params": {
+                  "length": 2,
+                  "quality": 4,
+                  "duration": 32,
+                  "strum": 0
+                },
+                "handEdited": false,
+                "pattern": null
+              },
+              {
+                "seed": 980148310,
+                "params": {
+                  "length": 1,
+                  "quality": 4,
+                  "duration": 32,
+                  "strum": 19
+                },
+                "handEdited": false,
+                "pattern": null
+              },
+              {
+                "seed": 996925929,
+                "params": {
+                  "length": 2,
                   "quality": 2,
-                  "duration": 16,
-                  "strum": 20
+                  "duration": 32,
+                  "strum": 24
                 },
                 "handEdited": false,
                 "pattern": null
               },
               {
-                "seed": 2564359942,
+                "seed": 1013703548,
                 "params": {
-                  "length": 4,
-                  "quality": 2,
-                  "duration": 16,
-                  "strum": 38
-                },
-                "handEdited": false,
-                "pattern": null
-              },
-              {
-                "seed": 2547582323,
-                "params": {
-                  "length": 4,
-                  "quality": 1,
-                  "duration": 16,
-                  "strum": 58
-                },
-                "handEdited": false,
-                "pattern": null
-              },
-              {
-                "seed": 2530804704,
-                "params": {
-                  "length": 4,
+                  "length": 2,
                   "quality": 3,
-                  "duration": 16,
-                  "strum": 12
+                  "duration": 32,
+                  "strum": 19
                 },
                 "handEdited": false,
                 "pattern": null
               },
               {
-                "seed": 2648248037,
+                "seed": 1030481167,
                 "params": {
-                  "length": 4,
-                  "quality": 2,
-                  "duration": 16,
-                  "strum": 20
+                  "length": 2,
+                  "quality": 1,
+                  "duration": 32,
+                  "strum": 19
                 },
                 "handEdited": false,
                 "pattern": null
               },
               {
-                "seed": 2631470418,
+                "seed": 1047258786,
                 "params": {
-                  "length": 4,
-                  "quality": 2,
-                  "duration": 16,
-                  "strum": 30
+                  "length": 2,
+                  "quality": 4,
+                  "duration": 32,
+                  "strum": 55
                 },
                 "handEdited": false,
                 "pattern": null
               },
               {
-                "seed": 2614692799,
+                "seed": 1064036405,
                 "params": {
                   "length": 3,
-                  "quality": 2,
-                  "duration": 16,
-                  "strum": 20
-                },
-                "handEdited": false,
-                "pattern": null
-              },
-              {
-                "seed": 2597915180,
-                "params": {
-                  "length": 5,
-                  "quality": 2,
-                  "duration": 16,
-                  "strum": 48
+                  "quality": 4,
+                  "duration": 24,
+                  "strum": 19
                 },
                 "handEdited": false,
                 "pattern": null
@@ -350,20 +127,20 @@
             "mute": false,
             "solo": false,
             "monitor": true,
-            "level": 0.18,
+            "level": 0.24,
             "sound": {
               "engineVersion": 2,
               "presetId": "chords-organ-v2",
               "params": {
-                "tone": 42,
-                "attack": 0,
-                "release": 48,
-                "width": 18,
+                "tone": 20,
+                "attack": 54,
+                "release": 81,
+                "width": 43,
                 "chorus": 20
               },
-              "pan": -12,
-              "delaySend": 16,
-              "reverbSend": 34
+              "pan": 0,
+              "delaySend": 0,
+              "reverbSend": 62
             },
             "midi": {
               "portId": null,
@@ -372,129 +149,129 @@
             "automation": []
           },
           {
-            "id": "synth-sunday-organ-3",
-            "type": "synth",
-            "name": "Soft Answer",
-            "color": "cobalt",
-            "seed": 3567416467,
+            "id": "resonator-sunday-organ-2",
+            "type": "resonator",
+            "name": "Bowed Air",
+            "color": "amber",
+            "seed": 2982300882,
             "params": {
-              "style": 3,
-              "steps": 32,
-              "density": 32,
-              "range": 1,
+              "style": 0,
+              "steps": 64,
+              "density": 8,
               "octave": 4,
-              "gate": 76,
-              "repeat": 58
+              "range": 1,
+              "length": 90,
+              "dynamics": 33
             },
             "slots": [
               {
-                "seed": 3567416467,
+                "seed": 2982300882,
                 "params": {
-                  "style": 3,
-                  "steps": 32,
-                  "density": 32,
-                  "range": 1,
+                  "style": 0,
+                  "steps": 64,
+                  "density": 8,
                   "octave": 4,
-                  "gate": 76,
-                  "repeat": 58
+                  "range": 1,
+                  "length": 90,
+                  "dynamics": 33
                 },
                 "handEdited": false,
                 "pattern": null
               },
               {
-                "seed": 3550638848,
+                "seed": 1546113323,
                 "params": {
-                  "style": 4,
-                  "steps": 32,
-                  "density": 42,
-                  "range": 1,
+                  "style": 0,
+                  "steps": 64,
+                  "density": 8,
                   "octave": 4,
-                  "gate": 76,
-                  "repeat": 50
+                  "range": 1,
+                  "length": 92,
+                  "dynamics": 33
                 },
                 "handEdited": false,
                 "pattern": null
               },
               {
-                "seed": 3600971705,
+                "seed": 1562890942,
                 "params": {
-                  "style": 3,
-                  "steps": 32,
-                  "density": 15,
-                  "range": 1,
+                  "style": 0,
+                  "steps": 64,
+                  "density": 4,
                   "octave": 4,
-                  "gate": 94,
-                  "repeat": 78
+                  "range": 1,
+                  "length": 82,
+                  "dynamics": 33
                 },
                 "handEdited": false,
                 "pattern": null
               },
               {
-                "seed": 3584194086,
+                "seed": 1579668561,
                 "params": {
-                  "style": 1,
-                  "steps": 32,
-                  "density": 54,
-                  "range": 2,
+                  "style": 0,
+                  "steps": 64,
+                  "density": 16,
                   "octave": 4,
-                  "gate": 76,
-                  "repeat": 58
+                  "range": 1,
+                  "length": 90,
+                  "dynamics": 58
                 },
                 "handEdited": false,
                 "pattern": null
               },
               {
-                "seed": 3634526943,
+                "seed": 1596446180,
                 "params": {
-                  "style": 3,
-                  "steps": 32,
-                  "density": 20,
-                  "range": 1,
+                  "style": 0,
+                  "steps": 64,
+                  "density": 8,
                   "octave": 3,
-                  "gate": 86,
-                  "repeat": 58
+                  "range": 1,
+                  "length": 90,
+                  "dynamics": 33
                 },
                 "handEdited": false,
                 "pattern": null
               },
               {
-                "seed": 3617749324,
+                "seed": 1613223799,
                 "params": {
-                  "style": 5,
-                  "steps": 32,
-                  "density": 32,
-                  "range": 1,
+                  "style": 0,
+                  "steps": 64,
+                  "density": 8,
                   "octave": 4,
-                  "gate": 76,
-                  "repeat": 86
+                  "range": 1,
+                  "length": 90,
+                  "dynamics": 64
                 },
                 "handEdited": false,
                 "pattern": null
               },
               {
-                "seed": 3668082181,
+                "seed": 1630001418,
                 "params": {
-                  "style": 5,
-                  "steps": 32,
-                  "density": 32,
-                  "range": 1,
-                  "octave": 5,
-                  "gate": 60,
-                  "repeat": 58
-                },
-                "handEdited": false,
-                "pattern": null
-              },
-              {
-                "seed": 3651304562,
-                "params": {
-                  "style": 4,
-                  "steps": 32,
-                  "density": 48,
-                  "range": 1,
+                  "style": 0,
+                  "steps": 64,
+                  "density": 8,
                   "octave": 4,
-                  "gate": 76,
-                  "repeat": 40
+                  "range": 1,
+                  "length": 32,
+                  "dynamics": 38
+                },
+                "handEdited": false,
+                "pattern": null
+              },
+              {
+                "seed": 1646779037,
+                "params": {
+                  "style": 0,
+                  "steps": 64,
+                  "density": 12,
+                  "octave": 4,
+                  "range": 2,
+                  "length": 90,
+                  "dynamics": 33
                 },
                 "handEdited": false,
                 "pattern": null
@@ -512,23 +289,23 @@
             "mute": false,
             "solo": false,
             "monitor": true,
-            "level": 0.29,
+            "level": 0.34,
             "sound": {
               "engineVersion": 2,
-              "presetId": "synth-soft-v2",
+              "presetId": "resonator-bowed-v1",
               "params": {
-                "wave": 0,
-                "shape": 18,
-                "cutoff": 48,
-                "resonance": 12,
-                "envelope": 38,
-                "attack": 22,
-                "release": 58,
-                "glide": 18
+                "material": 0,
+                "exciter": 2,
+                "tone": 36,
+                "decay": 55,
+                "damper": 38,
+                "position": 20,
+                "sympathy": 55,
+                "width": 78
               },
-              "pan": 10,
-              "delaySend": 18,
-              "reverbSend": 30
+              "pan": -11,
+              "delaySend": 45,
+              "reverbSend": 72
             },
             "midi": {
               "portId": null,
@@ -538,11 +315,15 @@
           }
         ],
         "mix": {
-          "delayDivision": 0,
-          "delayFeedback": 50,
+          "delayDivision": 2,
+          "delayType": 1,
+          "delayFeedback": 33,
+          "delayWear": 26,
+          "delayDrive": 16,
           "delayReturn": 20,
-          "reverbReturn": 38,
-          "masterCharacter": 12
+          "reverbType": 1,
+          "reverbReturn": 61,
+          "masterCharacter": 2
         }
       }
     }
@@ -553,43 +334,39 @@
       "id": "scene-sunday-organ-intro",
       "name": "Intro",
       "assignments": {
-        "drums-sunday-organ-1": 2,
-        "chords-sunday-organ-2": 2,
-        "synth-sunday-organ-3": 2
+        "chords-sunday-organ-1": 2,
+        "resonator-sunday-organ-2": 2
       }
     },
     {
       "id": "scene-sunday-organ-groove",
       "name": "Groove",
       "assignments": {
-        "drums-sunday-organ-1": 0,
-        "chords-sunday-organ-2": 0,
-        "synth-sunday-organ-3": 0
+        "chords-sunday-organ-1": 0,
+        "resonator-sunday-organ-2": 0
       }
     },
     {
       "id": "scene-sunday-organ-variation",
       "name": "Variation",
       "assignments": {
-        "drums-sunday-organ-1": 5,
-        "chords-sunday-organ-2": 5,
-        "synth-sunday-organ-3": 5
+        "chords-sunday-organ-1": 5,
+        "resonator-sunday-organ-2": 5
       }
     },
     {
       "id": "scene-sunday-organ-peak",
       "name": "Peak",
       "assignments": {
-        "drums-sunday-organ-1": 3,
-        "chords-sunday-organ-2": 3,
-        "synth-sunday-organ-3": 3
+        "chords-sunday-organ-1": 3,
+        "resonator-sunday-organ-2": 3
       }
     }
   ],
   "settings": {
-    "genre": "Minimal House Techno",
+    "genre": "Beatless Ambient",
     "demo": true
   },
   "createdAt": 1788170400000,
-  "updatedAt": 1788170400000
+  "updatedAt": 1797156000000
 }

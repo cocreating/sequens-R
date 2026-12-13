@@ -1,124 +1,124 @@
 {
   "projects": [
     {
-      "name": "Basement Ledger",
-      "file": "basement-ledger.sequens-r.json",
-      "genre": "Minimal Techno",
-      "description": "128 BPM A minor: a locked basement loop, a sub anchor under it, and one hollow Synth cell that never resolves."
-    },
-    {
-      "name": "Rotary Hood",
-      "file": "rotary-hood.sequens-r.json",
-      "genre": "Minimal Techno",
-      "description": "132 BPM C minor: loop-funk drive with an open hat pushing ahead of the beat and a dry acid answer cut short."
-    },
-    {
-      "name": "Motorik Mile",
-      "file": "motorik-mile.sequens-r.json",
-      "genre": "Minimal Techno",
-      "description": "130 BPM D minor: the krautrock motorik pulse on a drum machine — no swing, continuous eighth-note hats, and a block bass that never lifts."
-    },
-    {
-      "name": "Purpose Signal",
-      "file": "purpose-signal.sequens-r.json",
-      "genre": "Minimal Techno",
-      "description": "134 BPM F♯ minor: two modules only. The floor never moves, so a single high Synth figure carries the whole piece."
-    },
-    {
-      "name": "Chrome Cell",
-      "file": "chrome-cell.sequens-r.json",
-      "genre": "Minimal Techno",
-      "description": "130 BPM G minor: a pure rhythm study. Sixteenth-note hats with a hole on every beat, rim on the odd steps, and Euclid rings that never line up."
-    },
-    {
-      "name": "Dial Tone Loop",
-      "file": "dial-tone-loop.sequens-r.json",
-      "genre": "Minimal Techno",
-      "description": "125 BPM B minor: Berlin dub techno. The muted chord lands off the beat and goes straight to the returns — here the mix is the arrangement."
-    },
-    {
-      "name": "Schaffel Grain",
-      "file": "schaffel-grain.sequens-r.json",
-      "genre": "Minimal Techno",
-      "description": "126 BPM D minor: the Cologne schaffel limp — swing at 54 against a straight grid, triplet delay, and a driven bass filling the gap."
-    },
-    {
-      "name": "Jack Ledger",
-      "file": "jack-ledger.sequens-r.json",
-      "genre": "Minimal House Techno",
-      "description": "122 BPM F minor: the Chicago jack in four sounds — straight kick, clap on 2 and 4, open hat exactly off the beat, closed hat on every eighth."
-    },
-    {
-      "name": "Deep Pocket",
-      "file": "deep-pocket.sequens-r.json",
-      "genre": "Minimal House Techno",
-      "description": "124 BPM A minor: a ninth-chord pad that never leaves, with a rim on the last sixteenth of every beat as the only clock inside it."
-    },
-    {
-      "name": "Bucharest Tick",
-      "file": "bucharest-tick.sequens-r.json",
-      "genre": "Minimal House Techno",
-      "description": "123 BPM D minor: rominimal. Swing 38 and humanize 16 push almost everything off the grid, and the FM tom lands twice in two bars."
-    },
-    {
-      "name": "Filter Sunrise",
-      "file": "filter-sunrise.sequens-r.json",
-      "genre": "Minimal House Techno",
-      "description": "126 BPM C minor: French filter house. One organ loop repeats unchanged and the master character does the lifting."
-    },
-    {
-      "name": "Garage Slant",
-      "file": "garage-slant.sequens-r.json",
-      "genre": "Minimal House Techno",
-      "description": "128 BPM G minor: two-step garage. The only displaced kick in the catalog, snare on the third beat alone, swing at 58."
-    },
-    {
-      "name": "Sunday Organ",
-      "file": "sunday-organ.sequens-r.json",
-      "genre": "Minimal House Techno",
-      "description": "120 BPM B♭ minor: the slowest house tempo here. A sustained organ, a soft clap, and a low tom that breathes once every two bars."
-    },
-    {
-      "name": "Tech Pocket",
-      "file": "tech-pocket.sequens-r.json",
-      "genre": "Minimal House Techno",
-      "description": "125 BPM E minor: a rolling 32-step bass with glide is the lead, and the drums stay out of its way — clap once per two bars."
-    },
-    {
       "name": "Selected Drift",
       "file": "selected-drift.sequens-r.json",
-      "genre": "Ambient Techno & Breakbeats",
-      "description": "96 BPM A lydian: no drums and two modules. A four-voice lydian Drone field holds everything while the Synth drops one slow phrase per cycle."
+      "genre": "Beatless Ambient",
+      "description": "68 BPM · A Lydian. A two-voice drone and isolated drops of struck glass hang in a wide Hall."
     },
     {
       "name": "Sequencer Field",
       "file": "sequencer-field.sequens-r.json",
-      "genre": "Ambient Techno & Breakbeats",
-      "description": "92 BPM D minor: Berlin School. The sequencer is the rhythm — a three-octave sixteenth-note Arp over a deep Drone, with no percussion and no lead voice at all."
+      "genre": "Beatless Ambient",
+      "description": "79 BPM · D minor. The pulse comes from a soft quarter-note arpeggio against a slowly moving drone."
     },
     {
       "name": "Amen Chapel",
       "file": "amen-chapel.sequens-r.json",
-      "genre": "Ambient Techno & Breakbeats",
-      "description": "168 BPM F minor: atmospheric jungle. A broken four-sound break against a pad moving at a third of its speed — the gap between the two is the piece."
+      "genre": "Beatless Ambient",
+      "description": "72 BPM · F minor. A distant bell rings over a quiet reed choir. The Hall carries its decay."
     },
     {
-      "name": "Autobahn Coast",
-      "file": "autobahn-coast.sequens-r.json",
-      "genre": "Ambient Techno & Breakbeats",
-      "description": "108 BPM C minor: electro of the Kraftwerk line. Six displaced kicks per two bars, snare on the third beat only, and a square bass doubling the kick an octave up."
+      "name": "Sunday Organ",
+      "file": "sunday-organ.sequens-r.json",
+      "genre": "Beatless Ambient",
+      "description": "66 BPM · B♭ minor. Soft organ voicings change every two bars while a bowed string traces the gaps."
     },
     {
-      "name": "Tilt Machine",
-      "file": "tilt-machine.sequens-r.json",
-      "genre": "Ambient Techno & Breakbeats",
-      "description": "112 BPM F♯ phrygian: nothing lands where you expect. Odd-step kicks, a late snare, hats grouped in threes, and humanize at 20 so it reads as played."
+      "name": "Filter Sunrise",
+      "file": "filter-sunrise.sequens-r.json",
+      "genre": "Beatless Ambient",
+      "description": "76 BPM · C Dorian. A dark sustained chord opens onto four felt-piano notes with soft, bell-like attacks."
     },
     {
       "name": "Tape Haze",
       "file": "tape-haze.sequens-r.json",
-      "genre": "Ambient Techno & Breakbeats",
-      "description": "84 BPM D minor: the slowest project in the catalog. Halftime drums over a night Drone, with the Synth on maximum glide to imitate tape drag."
+      "genre": "Beatless Ambient",
+      "description": "64 BPM · D Phrygian. A low drone holds while glass tones dissolve into slow, wavering Tape repeats."
+    },
+    {
+      "name": "Dial Tone Loop",
+      "file": "dial-tone-loop.sequens-r.json",
+      "genre": "Dub Ambient",
+      "description": "86 BPM · B minor. Two low kick hits leave a filtered Acid line to answer through Tape."
+    },
+    {
+      "name": "Deep Pocket",
+      "file": "deep-pocket.sequens-r.json",
+      "genre": "Dub Ambient",
+      "description": "84 BPM · A minor. A soft ninth chord and muted Resonator plucks sit above a kick and rim."
+    },
+    {
+      "name": "Schaffel Grain",
+      "file": "schaffel-grain.sequens-r.json",
+      "genre": "Dub Ambient",
+      "description": "91 BPM · D Phrygian. A swung kick and low tom sit under wood strikes reflected by triplet Tape."
+    },
+    {
+      "name": "Bucharest Tick",
+      "file": "bucharest-tick.sequens-r.json",
+      "genre": "Dub Ambient",
+      "description": "93 BPM · D minor. A small off-grid rim and two widely spaced Euclidean rings drift through Hall."
+    },
+    {
+      "name": "Jack Ledger",
+      "file": "jack-ledger.sequens-r.json",
+      "genre": "Dub Ambient",
+      "description": "97 BPM · F minor. A muffled kick and occasional clap frame a quiet string pluck."
+    },
+    {
+      "name": "Tech Pocket",
+      "file": "tech-pocket.sequens-r.json",
+      "genre": "Dub Ambient",
+      "description": "96 BPM · E minor. A low, short bass pulse under longer glass notes, with the rim as the only percussion."
+    },
+    {
+      "name": "Garage Slant",
+      "file": "garage-slant.sequens-r.json",
+      "genre": "Dub Ambient",
+      "description": "100 BPM · G minor. A displaced kick under a veiled two-bar chord, with Tape answering the rim."
+    },
+    {
+      "name": "Basement Ledger",
+      "file": "basement-ledger.sequens-r.json",
+      "genre": "Ambient Techno",
+      "description": "104 BPM · A minor. A soft kick marks time while a low drone and thin wire tones fill the space between hits."
+    },
+    {
+      "name": "Rotary Hood",
+      "file": "rotary-hood.sequens-r.json",
+      "genre": "Ambient Techno",
+      "description": "108 BPM · C Phrygian. A hollow Acid pulse throws restrained echoes across a low kick and rim."
+    },
+    {
+      "name": "Motorik Mile",
+      "file": "motorik-mile.sequens-r.json",
+      "genre": "Ambient Techno",
+      "description": "110 BPM · D minor. The straight kick anchors soft hats and a low triangle synth whose tail hangs behind the beat."
+    },
+    {
+      "name": "Purpose Signal",
+      "file": "purpose-signal.sequens-r.json",
+      "genre": "Ambient Techno",
+      "description": "99 BPM · F♯ minor. High string plucks trail through dotted-eighth echoes over a spare kick."
+    },
+    {
+      "name": "Chrome Cell",
+      "file": "chrome-cell.sequens-r.json",
+      "genre": "Ambient Techno",
+      "description": "102 BPM · G Locrian. A slack kick and rim leave room for dark metallic notes that decay across the loop."
+    },
+    {
+      "name": "Autobahn Coast",
+      "file": "autobahn-coast.sequens-r.json",
+      "genre": "Ambient Techno",
+      "description": "94 BPM · C minor. A displaced kick moves beneath a repeating dark synth and a narrow, sustained drone."
+    },
+    {
+      "name": "Tilt Machine",
+      "file": "tilt-machine.sequens-r.json",
+      "genre": "Ambient Techno",
+      "description": "98 BPM · F♯ Phrygian. Off-grid kick and rim hits circle a low drone and dark glass tones."
     }
   ]
 }

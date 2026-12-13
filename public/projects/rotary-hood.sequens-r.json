@@ -1,5 +1,5 @@
 {
-  "schemaVersion": 8,
+  "schemaVersion": 9,
   "id": "demo-project-rotary-hood",
   "name": "Rotary Hood",
   "racks": [
@@ -7,10 +7,10 @@
       "id": "rack-rotary-hood",
       "name": "Rotary Hood Rack",
       "state": {
-        "bpm": 132,
+        "bpm": 108,
         "key": {
           "root": 0,
-          "scale": "minor"
+          "scale": "phrygian"
         },
         "modules": [
           {
@@ -18,39 +18,39 @@
             "type": "drums",
             "name": "Rotary Grid",
             "color": "ember",
-            "seed": 919556866,
+            "seed": 3065309592,
             "params": {
               "steps": 32,
               "groove": 3,
-              "swing": 4,
-              "humanize": 4,
+              "swing": 14,
+              "humanize": 6,
               "overrideLanes": 255,
-              "lane0": 286331153,
+              "lane0": 16843009,
               "lane1": 0,
-              "lane2": 1145324612,
-              "lane3": 1077952576,
-              "lane4": 269488144,
+              "lane2": 0,
+              "lane3": 0,
+              "lane4": 0,
               "lane5": 0,
-              "lane6": 0,
+              "lane6": 1073758208,
               "lane7": 0,
               "mutationDepth": 0
             },
             "slots": [
               {
-                "seed": 919556866,
+                "seed": 3065309592,
                 "params": {
                   "steps": 32,
                   "groove": 3,
-                  "swing": 4,
-                  "humanize": 4,
+                  "swing": 14,
+                  "humanize": 6,
                   "overrideLanes": 255,
-                  "lane0": 286331153,
+                  "lane0": 16843009,
                   "lane1": 0,
-                  "lane2": 1145324612,
-                  "lane3": 1077952576,
-                  "lane4": 269488144,
+                  "lane2": 0,
+                  "lane3": 0,
+                  "lane4": 0,
                   "lane5": 0,
-                  "lane6": 0,
+                  "lane6": 1073758208,
                   "lane7": 0,
                   "mutationDepth": 0
                 },
@@ -62,16 +62,16 @@
                 "params": {
                   "steps": 32,
                   "groove": 3,
-                  "swing": 4,
-                  "humanize": 4,
+                  "swing": 14,
+                  "humanize": 6,
                   "overrideLanes": 255,
-                  "lane0": 286331153,
+                  "lane0": 257,
                   "lane1": 0,
-                  "lane2": 1145324612,
-                  "lane3": 1077952576,
-                  "lane4": 269488144,
+                  "lane2": 0,
+                  "lane3": 0,
+                  "lane4": 0,
                   "lane5": 0,
-                  "lane6": 0,
+                  "lane6": 16384,
                   "lane7": 0,
                   "mutationDepth": 0
                 },
@@ -83,16 +83,16 @@
                 "params": {
                   "steps": 32,
                   "groove": 3,
-                  "swing": 3,
-                  "humanize": 3,
+                  "swing": 14,
+                  "humanize": 6,
                   "overrideLanes": 255,
-                  "lane0": 16843009,
+                  "lane0": 1,
                   "lane1": 0,
-                  "lane2": 67372036,
+                  "lane2": 0,
                   "lane3": 0,
                   "lane4": 0,
                   "lane5": 0,
-                  "lane6": 0,
+                  "lane6": 16384,
                   "lane7": 0,
                   "mutationDepth": 0
                 },
@@ -104,16 +104,16 @@
                 "params": {
                   "steps": 32,
                   "groove": 3,
-                  "swing": 4,
-                  "humanize": 4,
+                  "swing": 14,
+                  "humanize": 6,
                   "overrideLanes": 255,
-                  "lane0": 286331153,
+                  "lane0": 16843009,
                   "lane1": 0,
-                  "lane2": 1431655765,
-                  "lane3": 1077952576,
-                  "lane4": 269488144,
+                  "lane2": 0,
+                  "lane3": 0,
+                  "lane4": 0,
                   "lane5": 0,
-                  "lane6": 0,
+                  "lane6": 1073758210,
                   "lane7": 0,
                   "mutationDepth": 0
                 },
@@ -125,16 +125,16 @@
                 "params": {
                   "steps": 32,
                   "groove": 3,
-                  "swing": 4,
-                  "humanize": 4,
+                  "swing": 14,
+                  "humanize": 6,
                   "overrideLanes": 255,
-                  "lane0": 286331153,
+                  "lane0": 0,
                   "lane1": 0,
-                  "lane2": 1145324612,
-                  "lane3": 1077952576,
-                  "lane4": 269488144,
+                  "lane2": 0,
+                  "lane3": 0,
+                  "lane4": 0,
                   "lane5": 0,
-                  "lane6": 0,
+                  "lane6": 1073758208,
                   "lane7": 0,
                   "mutationDepth": 0
                 },
@@ -146,16 +146,16 @@
                 "params": {
                   "steps": 32,
                   "groove": 3,
-                  "swing": 4,
-                  "humanize": 4,
+                  "swing": 14,
+                  "humanize": 6,
                   "overrideLanes": 255,
-                  "lane0": 286331153,
+                  "lane0": 16843009,
                   "lane1": 0,
-                  "lane2": 1145324612,
-                  "lane3": 1077952576,
-                  "lane4": 269488144,
+                  "lane2": 0,
+                  "lane3": 0,
+                  "lane4": 0,
                   "lane5": 0,
-                  "lane6": 0,
+                  "lane6": 2147516416,
                   "lane7": 0,
                   "mutationDepth": 0
                 },
@@ -167,16 +167,16 @@
                 "params": {
                   "steps": 32,
                   "groove": 3,
-                  "swing": 2,
-                  "humanize": 0,
+                  "swing": 14,
+                  "humanize": 6,
                   "overrideLanes": 255,
-                  "lane0": 286331153,
+                  "lane0": 16777216,
                   "lane1": 0,
-                  "lane2": 1145324612,
+                  "lane2": 0,
                   "lane3": 0,
                   "lane4": 0,
                   "lane5": 0,
-                  "lane6": 0,
+                  "lane6": 1073741824,
                   "lane7": 0,
                   "mutationDepth": 0
                 },
@@ -188,16 +188,16 @@
                 "params": {
                   "steps": 32,
                   "groove": 3,
-                  "swing": 4,
-                  "humanize": 4,
+                  "swing": 14,
+                  "humanize": 6,
                   "overrideLanes": 255,
-                  "lane0": 286331153,
+                  "lane0": 16843009,
                   "lane1": 0,
-                  "lane2": 1145324612,
-                  "lane3": 1077952576,
-                  "lane4": 269488144,
+                  "lane2": 0,
+                  "lane3": 0,
+                  "lane4": 0,
                   "lane5": 0,
-                  "lane6": 0,
+                  "lane6": 131074,
                   "lane7": 0,
                   "mutationDepth": 0
                 },
@@ -217,18 +217,18 @@
             "mute": false,
             "solo": false,
             "monitor": true,
-            "level": 0.47,
+            "level": 0.33,
             "sound": {
               "engineVersion": 2,
               "presetId": "drums-core-v2",
               "params": {
-                "tone": 55,
-                "punch": 65,
-                "decay": 45
+                "tone": 34,
+                "punch": 45,
+                "decay": 42
               },
               "pan": 0,
               "delaySend": 0,
-              "reverbSend": 6
+              "reverbSend": 19
             },
             "midi": {
               "portId": null,
@@ -239,265 +239,100 @@
           {
             "id": "acid-rotary-hood-2",
             "type": "acid",
-            "name": "Dry Cut",
+            "name": "Hollow Current",
             "color": "olive",
-            "seed": 4173794572,
+            "seed": 3128038063,
             "params": {
-              "fill": 26,
-              "steps": 16,
-              "range": 1,
-              "decay": 18
-            },
-            "slots": [
-              {
-                "seed": 4173794572,
-                "params": {
-                  "fill": 26,
-                  "steps": 16,
-                  "range": 1,
-                  "decay": 18
-                },
-                "handEdited": false,
-                "pattern": null
-              },
-              {
-                "seed": 4190572191,
-                "params": {
-                  "fill": 38,
-                  "steps": 16,
-                  "range": 1,
-                  "decay": 10
-                },
-                "handEdited": false,
-                "pattern": null
-              },
-              {
-                "seed": 4207349810,
-                "params": {
-                  "fill": 9,
-                  "steps": 16,
-                  "range": 1,
-                  "decay": 42
-                },
-                "handEdited": false,
-                "pattern": null
-              },
-              {
-                "seed": 4224127429,
-                "params": {
-                  "fill": 54,
-                  "steps": 16,
-                  "range": 2,
-                  "decay": 18
-                },
-                "handEdited": false,
-                "pattern": null
-              },
-              {
-                "seed": 4106684096,
-                "params": {
-                  "fill": 15,
-                  "steps": 16,
-                  "range": 1,
-                  "decay": 18
-                },
-                "handEdited": false,
-                "pattern": null
-              },
-              {
-                "seed": 4123461715,
-                "params": {
-                  "fill": 26,
-                  "steps": 16,
-                  "range": 1,
-                  "decay": 36
-                },
-                "handEdited": false,
-                "pattern": null
-              },
-              {
-                "seed": 4140239334,
-                "params": {
-                  "fill": 32,
-                  "steps": 16,
-                  "range": 1,
-                  "decay": 18
-                },
-                "handEdited": false,
-                "pattern": null
-              },
-              {
-                "seed": 4157016953,
-                "params": {
-                  "fill": 46,
-                  "steps": 16,
-                  "range": 1,
-                  "decay": 0
-                },
-                "handEdited": false,
-                "pattern": null
-              }
-            ],
-            "activeSlot": 0,
-            "mutation": {
-              "on": false,
-              "intensity": 2,
-              "everyNLoops": 4,
-              "revert": null
-            },
-            "shareable": true,
-            "collapsed": false,
-            "mute": false,
-            "solo": false,
-            "monitor": true,
-            "level": 0.2,
-            "sound": {
-              "engineVersion": 2,
-              "presetId": "acid-sharp-v2",
-              "params": {
-                "wave": 0,
-                "cutoff": 68,
-                "resonance": 82,
-                "envAmount": 75,
-                "decay": 28,
-                "accent": 80,
-                "slide": 25,
-                "drive": 20
-              },
-              "pan": -12,
-              "delaySend": 8,
-              "reverbSend": 0
-            },
-            "midi": {
-              "portId": null,
-              "channel": 1
-            },
-            "automation": []
-          },
-          {
-            "id": "synth-rotary-hood-3",
-            "type": "synth",
-            "name": "Pulse Reply",
-            "color": "cobalt",
-            "seed": 2884302776,
-            "params": {
-              "style": 3,
+              "fill": 17,
               "steps": 32,
-              "density": 46,
               "range": 1,
-              "octave": 4,
-              "gate": 34,
-              "repeat": 44
+              "decay": 59
             },
             "slots": [
               {
-                "seed": 2884302776,
+                "seed": 3128038063,
                 "params": {
-                  "style": 3,
+                  "fill": 17,
                   "steps": 32,
-                  "density": 46,
                   "range": 1,
-                  "octave": 4,
-                  "gate": 34,
-                  "repeat": 44
+                  "decay": 59
                 },
                 "handEdited": false,
                 "pattern": null
               },
               {
-                "seed": 2901080395,
+                "seed": 1204742938,
                 "params": {
-                  "style": 4,
+                  "fill": 17,
                   "steps": 32,
-                  "density": 56,
                   "range": 1,
-                  "octave": 4,
-                  "gate": 34,
-                  "repeat": 36
+                  "decay": 90
                 },
                 "handEdited": false,
                 "pattern": null
               },
               {
-                "seed": 2917858014,
+                "seed": 1187965319,
                 "params": {
-                  "style": 3,
+                  "fill": 11,
                   "steps": 32,
-                  "density": 22,
                   "range": 1,
-                  "octave": 4,
-                  "gate": 52,
-                  "repeat": 64
+                  "decay": 59
                 },
                 "handEdited": false,
                 "pattern": null
               },
               {
-                "seed": 2934635633,
+                "seed": 1171187700,
                 "params": {
-                  "style": 1,
+                  "fill": 23,
                   "steps": 32,
-                  "density": 68,
+                  "range": 1,
+                  "decay": 59
+                },
+                "handEdited": false,
+                "pattern": null
+              },
+              {
+                "seed": 1154410081,
+                "params": {
+                  "fill": 17,
+                  "steps": 32,
+                  "range": 1,
+                  "decay": 35
+                },
+                "handEdited": false,
+                "pattern": null
+              },
+              {
+                "seed": 1137632462,
+                "params": {
+                  "fill": 17,
+                  "steps": 32,
+                  "range": 1,
+                  "decay": 65
+                },
+                "handEdited": false,
+                "pattern": null
+              },
+              {
+                "seed": 1120854843,
+                "params": {
+                  "fill": 13,
+                  "steps": 32,
                   "range": 2,
-                  "octave": 4,
-                  "gate": 34,
-                  "repeat": 44
+                  "decay": 59
                 },
                 "handEdited": false,
                 "pattern": null
               },
               {
-                "seed": 2951413252,
+                "seed": 1104077224,
                 "params": {
-                  "style": 3,
+                  "fill": 20,
                   "steps": 32,
-                  "density": 29,
                   "range": 1,
-                  "octave": 3,
-                  "gate": 44,
-                  "repeat": 44
-                },
-                "handEdited": false,
-                "pattern": null
-              },
-              {
-                "seed": 2968190871,
-                "params": {
-                  "style": 5,
-                  "steps": 32,
-                  "density": 46,
-                  "range": 1,
-                  "octave": 4,
-                  "gate": 34,
-                  "repeat": 72
-                },
-                "handEdited": false,
-                "pattern": null
-              },
-              {
-                "seed": 2984968490,
-                "params": {
-                  "style": 5,
-                  "steps": 32,
-                  "density": 46,
-                  "range": 1,
-                  "octave": 5,
-                  "gate": 18,
-                  "repeat": 44
-                },
-                "handEdited": false,
-                "pattern": null
-              },
-              {
-                "seed": 3001746109,
-                "params": {
-                  "style": 4,
-                  "steps": 32,
-                  "density": 62,
-                  "range": 1,
-                  "octave": 4,
-                  "gate": 34,
-                  "repeat": 26
+                  "decay": 82
                 },
                 "handEdited": false,
                 "pattern": null
@@ -515,23 +350,23 @@
             "mute": false,
             "solo": false,
             "monitor": true,
-            "level": 0.3,
+            "level": 0.31,
             "sound": {
               "engineVersion": 2,
-              "presetId": "synth-pluck-v2",
+              "presetId": "acid-hollow-v2",
               "params": {
                 "wave": 1,
-                "shape": 12,
-                "cutoff": 72,
-                "resonance": 32,
-                "envelope": 88,
-                "attack": 0,
-                "release": 10,
-                "glide": 0
+                "cutoff": 29,
+                "resonance": 57,
+                "envAmount": 38,
+                "decay": 62,
+                "accent": 31,
+                "slide": 42,
+                "drive": 8
               },
-              "pan": 10,
-              "delaySend": 16,
-              "reverbSend": 14
+              "pan": -9,
+              "delaySend": 69,
+              "reverbSend": 50
             },
             "midi": {
               "portId": null,
@@ -541,11 +376,15 @@
           }
         ],
         "mix": {
-          "delayDivision": 1,
-          "delayFeedback": 40,
-          "delayReturn": 14,
-          "reverbReturn": 14,
-          "masterCharacter": 30
+          "delayDivision": 2,
+          "delayType": 1,
+          "delayFeedback": 54,
+          "delayWear": 36,
+          "delayDrive": 25,
+          "delayReturn": 40,
+          "reverbType": 1,
+          "reverbReturn": 47,
+          "masterCharacter": 4
         }
       }
     }
@@ -557,8 +396,7 @@
       "name": "Intro",
       "assignments": {
         "drums-rotary-hood-1": 2,
-        "acid-rotary-hood-2": 2,
-        "synth-rotary-hood-3": 2
+        "acid-rotary-hood-2": 2
       }
     },
     {
@@ -566,8 +404,7 @@
       "name": "Groove",
       "assignments": {
         "drums-rotary-hood-1": 0,
-        "acid-rotary-hood-2": 0,
-        "synth-rotary-hood-3": 0
+        "acid-rotary-hood-2": 0
       }
     },
     {
@@ -575,8 +412,7 @@
       "name": "Variation",
       "assignments": {
         "drums-rotary-hood-1": 5,
-        "acid-rotary-hood-2": 5,
-        "synth-rotary-hood-3": 5
+        "acid-rotary-hood-2": 5
       }
     },
     {
@@ -584,15 +420,14 @@
       "name": "Peak",
       "assignments": {
         "drums-rotary-hood-1": 3,
-        "acid-rotary-hood-2": 3,
-        "synth-rotary-hood-3": 3
+        "acid-rotary-hood-2": 3
       }
     }
   ],
   "settings": {
-    "genre": "Minimal Techno",
+    "genre": "Ambient Techno",
     "demo": true
   },
   "createdAt": 1788170400000,
-  "updatedAt": 1788170400000
+  "updatedAt": 1797156000000
 }

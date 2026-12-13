@@ -293,11 +293,11 @@ const SOUND_HELP: Readonly<Record<string, ModuleHelpInfo>> = {
   },
   'drone.tone': {
     title: 'Drone tone',
-    body: 'Sets the base low-pass range of the internal field while leaving its sustained MIDI pitches unchanged.',
+    body: 'Sets the base low-pass range of the sustained sound. The cutoff follows each voice gently as its pitch changes.',
   },
   'drone.motion': {
     title: 'Drone motion',
-    body: 'Sets slow filter and panorama movement plus the glide time between adjacent sustained pitches. It affects internal monitoring only.',
+    body: 'Sets slow filter and stereo movement plus the glide time between sustained pitches. With Shimmer above zero, it adds subtle movement to the secondary oscillator. Motion affects internal monitoring only.',
   },
   'drone.air': {
     title: 'Drone air',
@@ -353,7 +353,7 @@ const SOUND_HELP: Readonly<Record<string, ModuleHelpInfo>> = {
   },
   'euclid.tone': {
     title: 'Ring tone',
-    body: 'Sets the brightness of all three internal tuned-percussion rings. It does not change their generated MIDI note values or timing.',
+    body: 'Moves all three tuned-percussion rings from a round harmonic strike toward a brighter metallic attack.',
   },
   'euclid.decay': {
     title: 'Ring decay',
@@ -405,7 +405,7 @@ const SOUND_HELP: Readonly<Record<string, ModuleHelpInfo>> = {
   },
   'piano.bell': {
     title: 'Piano bell',
-    body: 'Raises the bounded FM strike and upper partial level without changing the pitch or velocity stored in the Piano roll.',
+    body: 'Raises the bounded FM strike and the upper partial at the start of each note. The strike fades into a softer body.',
   },
   'piano.decay': {
     title: 'Piano decay',

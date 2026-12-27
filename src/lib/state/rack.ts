@@ -333,19 +333,25 @@ export function selectModulePreset(module: RackModule, presetId: string): RackMo
   return setModuleSound(module, soundForPreset(module.type, presetId, module.sound));
 }
 
-export function toEngineSnapshot(rack: RackState): EngineSnapshot {
+export function toEngineSnapshot(rack: RackState, preview?: { id: string; lane: number }): EngineSnapshot {
   const snapshot: EngineSnapshot = {
     bpm: rack.bpm,
-    modules: rack.modules.map((module) => Object.freeze({
-      id: module.id,
-      type: module.type,
-      pattern: Object.freeze(modulePattern(module, rack.key, rack.modules)),
-      mute: module.mute,
-      solo: module.solo,
-      monitor: module.monitor,
-      level: module.level,
-      midi: { ...module.midi },
-    })),
+    modules: rack.modules.map((module) => {
+      const full = modulePattern(module, rack.key, rack.modules);
+      const pattern = preview?.id === module.id
+        ? { ...full, events: full.events.filter((event) => event.lane === preview.lane) }
+        : full;
+      return Object.freeze({
+        id: module.id,
+        type: module.type,
+        pattern: Object.freeze(pattern),
+        mute: module.mute,
+        solo: preview ? preview.id === module.id : module.solo,
+        monitor: module.monitor,
+        level: module.level,
+        midi: { ...module.midi },
+      });
+    }),
   };
   Object.freeze(snapshot.modules);
   return Object.freeze(snapshot);
@@ -388,16 +394,26 @@ export function randomizeRack(rack: RackState): RackState {
 export function toggleDrumStep(module: RackModule, key: MusicalKey, lane: number, step: number): RackModule {
   if (module.type !== 'drums' || lane < 0 || lane > 7 || step < 0 || step > 31) return module;
   const pattern = modulePattern(module, key);
-  let mask = 0;
-  for (const event of pattern.events) {
-    if (event.lane === lane) mask = (mask | 1 << Math.floor(event.startStep)) >>> 0;
-  }
-  mask = (mask ^ 1 << step) >>> 0;
-  return setModuleParams(module, {
-      ...module.params,
-      overrideLanes: ((module.params.overrideLanes ?? 0) | 1 << lane) >>> 0,
-      [`lane${lane}`]: mask,
-  });
+  const steps = drumLaneSteps(pattern, lane);
+  if (steps.has(step)) steps.delete(step);
+  else steps.add(step);
+  return setModuleParams(module, drumLaneParams(module, lane, steps));
+}
+
+export function drumLaneSteps(pattern: Pattern, lane: number): Set<number> {
+  return new Set(pattern.events.filter(event => event.lane === lane).map(event => Math.floor(event.startStep)));
+}
+
+export function drumLaneParams(module: RackModule, lane: number, steps: Iterable<number>): NumericParams {
+  // Keep the second bar of a manual lane when editing the first in 16-step mode.
+  const laneKey = `lane${lane}`;
+  let mask = module.params.steps === 16 ? (module.params[laneKey] ?? 0) & 0xffff0000 : 0;
+  for (const step of steps) mask |= 1 << step;
+  return {
+    ...module.params,
+    overrideLanes: (module.params.overrideLanes ?? 0) | (1 << lane),
+    [laneKey]: mask >>> 0,
+  };
 }
 
 export function setRackKey(rack: RackState, root: number, scale: ScaleName): RackState {

@@ -98,6 +98,10 @@ const CONTROL_HELP: Readonly<Record<string, ModuleHelpInfo>> = {
     title: 'Mutation interval',
     body: 'Sets how many completed loops pass before automatic mutation is applied.',
   },
+  orbit: {
+    title: 'Orbit editor',
+    body: 'Open the circular editor for this pattern. Move Drums hits or rotate Euclid rings during playback. Close with Escape to return to the rack.',
+  },
   'step-grid': {
     title: 'Pattern steps',
     body: 'Shows generated events across time. In a Drums module, click a step to toggle it; other generators display their resulting pattern here.',

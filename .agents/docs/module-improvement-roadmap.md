@@ -48,6 +48,8 @@ Cross-module work should generally happen in this order:
 
 ## 3. Drums
 
+Orbit (AD-024) adds an expanded editor for all eight lanes. Step toggles, moving hits and circular rotation use the manual masks. Swing remains a module-wide parameter. The rack retains its compact grid.
+
 ### Released contract
 
 - Generator: six deterministic styles — Four, Broken, Latin, Electro, Half-time, and Odd — over 16 or 32 steps.
@@ -69,7 +71,7 @@ Cross-module work should generally happen in this order:
 ### Improvement backlog
 
 - **P1:** per-step velocity/accent and probability while preserving a compact deterministic representation and editable 32-step masks.
-- **P1:** lane mute/solo and optional GM-style note mapping, with explicit project/link schema treatment.
+- **P1:** persistent lane mute/solo and optional GM note mapping with explicit project/link schema treatment. Orbit Solo is temporary.
 - **P1:** per-lane macro offsets for tune, decay, and level, exposed progressively so mobile remains compact.
 - **P2:** deterministic ratchets, flam, rolls, and conditional fills that remain stable across loop boundaries and mutation.
 - **P2:** user-authored kit variants built from procedural recipes, not arbitrary runtime downloads.
@@ -265,12 +267,12 @@ Cross-module work should generally happen in this order:
 - Sound macros are global; ring contours are distinct but not independently editable.
 - Rings emit fixed velocities and lack probability, accent, mute, or per-ring length scaling beyond Steps/Hits.
 - Separate-channel mode assumes the next two MIDI channels are available.
-- Rotation and note editing use steppers only; there is no circular visualization.
+- Orbit edits rotation by dragging, buttons or slider. Note editing stays in the rack controls.
 
 ### Improvement backlog
 
 - **P1:** per-ring mute, velocity/accent, and optional probability with deterministic loop behavior.
-- **P1:** circular ring visualization/editor that remains keyboard accessible and readable on 375 px screens.
+- **Implemented P1:** Orbit provides a three-ring editor with independent loop cursors, keyboard controls and a compact mobile layout. See AD-024.
 - **P1:** validate/warn when channel offsets would exceed MIDI channel 16.
 - **P2:** per-ring sound offsets for tune/decay/tone/pan while retaining exactly three chains.
 - **P2:** polymetric reset/phase options and deterministic ring-to-ring mutation.

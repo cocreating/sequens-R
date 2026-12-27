@@ -103,6 +103,10 @@ function hasSameActiveCells(left: Pattern, right: Pattern): boolean {
   return right.events.every((event) => leftCells.has(mutationCellKey(event.lane ?? 0, Math.floor(event.startStep))));
 }
 
+export function drumStepTime(step: number, swing: number): number {
+  return step + (step % 2 === 1 ? swing / 200 : 0);
+}
+
 export const drumsParamSchema: ParamSchema = [
   { key: 'steps', defaultValue: 16, min: 16, max: 32, step: 16, label: 'Steps', options: ['16', '32'], control: 'segmented' },
   { key: 'groove', defaultValue: 0, min: 0, max: 5, step: 1, label: 'Style', options: ['Four', 'Broken', 'Latin', 'Electro', 'Half-time', 'Odd'] },
@@ -149,10 +153,9 @@ export const drumsGenerator: Generator<DrumsParams> = {
             ? randomizedCells.has(key)
             : mutationToggles.has(key) ? !generatedActive : generatedActive;
         if (!active) continue;
-        const swingOffset = step % 2 === 1 ? params.swing / 200 : 0;
         const velocityOffset = baselineVelocity ?? Math.round((mutationVelocity() - 0.5) * params.humanize);
         events.push({
-          startStep: step + swingOffset,
+          startStep: drumStepTime(step, params.swing),
           durationSteps: 0.5,
           pitch: 36 + lane,
           velocity: Math.max(1, Math.min(127, 104 - lane * 3 + velocityOffset)),

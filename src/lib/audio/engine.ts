@@ -111,6 +111,10 @@ export class AudioEngine {
     return this.#scheduler?.playing ?? false;
   }
 
+  get positionBeat(): number | null {
+    return this.#scheduler?.positionBeat ?? null;
+  }
+
   get latencySeconds(): number | null {
     if (this.#context === null) return null;
     return this.#context.baseLatency + (this.#context.outputLatency ?? 0);

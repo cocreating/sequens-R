@@ -152,6 +152,11 @@ export class AudioScheduler {
     return this.#playing;
   }
 
+  get positionBeat(): number | null {
+    if (!this.#playing) return this.#paused ? this.#resumeBeat : null;
+    return this.#timeToBeat(Math.max(this.#activeFromTime, this.#context.currentTime));
+  }
+
   get paused(): boolean {
     return this.#paused;
   }

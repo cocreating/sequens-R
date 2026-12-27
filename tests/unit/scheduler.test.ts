@@ -45,16 +45,19 @@ describe('look-ahead event collection', () => {
 
     scheduler.start();
     (context as unknown as { currentTime: number }).currentTime = 10.3;
+    expect(scheduler.positionBeat).toBeCloseTo(0.5, 5);
     expect(scheduler.pause()).toBeCloseTo(0.5, 5);
     expect(scheduler.paused).toBe(true);
 
     (context as unknown as { currentTime: number }).currentTime = 20;
     scheduler.start();
     expect(positions.at(-1)).toBeCloseTo(0.5, 5);
+    expect(scheduler.positionBeat).toBeCloseTo(0.5, 5);
     (context as unknown as { currentTime: number }).currentTime = 20.3;
     expect(scheduler.pause()).toBeCloseTo(1, 5);
 
     scheduler.stop();
+    expect(scheduler.positionBeat).toBeNull();
     scheduler.start();
     expect(positions.at(-1)).toBe(0);
   });

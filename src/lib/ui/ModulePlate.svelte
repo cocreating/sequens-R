@@ -4,6 +4,7 @@
   import { chordEventsForModule, modulePattern, pianoEditorPattern, type MutationIntensity, type RackModule } from '../state/rack';
   import { isControlModule, type MusicalKey, type NoteEvent, type Pattern } from '../core/pattern';
   import Knob from './Knob.svelte';
+  import { DRUM_LABELS } from './orbit';
   import StepGrid from './StepGrid.svelte';
   import type { MidiPortInfo } from '../midi/types';
   import PianoRoll from './PianoRoll.svelte';
@@ -31,6 +32,7 @@
     onmutate: (intensity: MutationIntensity) => void;
     onrevert: () => void;
     onschedule: (on: boolean, everyNLoops: number) => void;
+    onorbit: () => void;
     onstep: (lane: number, step: number) => void;
     onduplicate: () => void;
     onmove: (offset: -1 | 1) => void;
@@ -44,12 +46,13 @@
     onclearautomation: () => void;
   }
 
-  let { module, musicalKey, bpm, playheadBeat, playing, desktopSurface, onpatch, onparam, onparamcommit, onsoundparam, onsoundpreset, onseed, oncopyseed, onslot, onmutate, onrevert, onschedule, onstep, onduplicate, onmove, ondelete, rackModules = [], midiOutputs = [], onexportmidi, onpattern, onpianoaudition, onautomation, onclearautomation }: Props = $props();
+  let { module, musicalKey, bpm, playheadBeat, playing, desktopSurface, onpatch, onparam, onparamcommit, onsoundparam, onsoundpreset, onseed, oncopyseed, onslot, onmutate, onrevert, onschedule, onorbit, onstep, onduplicate, onmove, ondelete, rackModules = [], midiOutputs = [], onexportmidi, onpattern, onpianoaudition, onautomation, onclearautomation }: Props = $props();
   const MUTATION_LEVELS = [1, 2, 3, 4] as const;
   let pattern = $derived(module.type === 'piano' ? pianoEditorPattern(module) : modulePattern(module, musicalKey, rackModules));
   let pianoHarmonySources = $derived(rackModules
     .filter((candidate) => candidate.type === 'chords')
     .map((candidate) => ({ id: candidate.id, name: candidate.name, chords: chordEventsForModule(candidate, musicalKey) })));
+  let hasOrbit = $derived(module.type === 'drums' || module.type === 'euclid');
   let schema = $derived(GENERATORS[module.type].paramSchema.filter((definition) => definition.control !== 'hidden'));
   let recordingCc = $state(false);
   let recordingStartedAt = 0;
@@ -233,12 +236,18 @@
           </div>
       {/if}
       {#if module.type !== 'piano' && !isControlModule(module.type)}
-        <div class="pattern-tools">
+        <div class="pattern-tools" class:with-orbit={hasOrbit}>
           <div class="slot-picker" data-help-key="pattern-slots" role="group" aria-label={`${module.name} pattern slots`}>
             {#each module.slots as _, index (`${module.id}-slot-${index}`)}
               <button type="button" aria-label={`${module.name} slot ${index + 1}`} aria-pressed={module.activeSlot === index} onclick={() => onslot(index)}>{index + 1}</button>
             {/each}
           </div>
+          {#if hasOrbit}
+            <button type="button" class="open-orbit has-icon"
+              data-help-key="orbit" aria-haspopup="dialog"
+              aria-label={`Open Orbit for ${module.name}`} onclick={onorbit}
+            ><Icon name="clock" />Orbit</button>
+          {/if}
           <div class="mutation-control" data-help-key="mutate">
             <span class="mutation-control-label">Mutate</span>
             <div class="mutation-levels" data-help-key="mutation-intensity" role="group" aria-label={`${module.name} mutation strength`}>
@@ -296,7 +305,7 @@
       {:else if module.type === 'drone'}
           <DroneField {pattern} syncBeat={playheadBeat} {playing} {bpm} />
       {:else if !isControlModule(module.type)}
-          <StepGrid {pattern} syncBeat={playheadBeat} {playing} {bpm} editable={module.type === 'drums'} laneLabels={module.type === 'drums' ? ['Kick', 'Snare', 'Closed hat', 'Open hat', 'Clap', 'Tom', 'Rim', 'Perc'] : []} ontoggle={onstep} />
+          <StepGrid {pattern} syncBeat={playheadBeat} {playing} {bpm} editable={module.type === 'drums'} laneLabels={module.type === 'drums' ? DRUM_LABELS : []} ontoggle={onstep} />
       {/if}
       {#if schema.length > 0 && (module.type !== 'piano' || desktopSurface)}
         {#if !desktopSurface && module.type === 'cc'}
@@ -385,3 +394,13 @@
     </div>
   {/if}
 </article>
+
+<style>
+  .with-orbit { container-type: inline-size; grid-template-columns: minmax(0, 1fr) auto; }
+  .with-orbit .mutation-control { grid-column: 1 / -1; }
+  .open-orbit { gap: var(--space-2); grid-column: 1 / -1; }
+  @container (min-width: 29rem) {
+    .with-orbit .slot-picker { grid-column: 1; }
+    .open-orbit { grid-column: 2; }
+  }
+</style>

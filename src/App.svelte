@@ -50,6 +50,7 @@
     type RackState,
   } from './lib/state/rack';
   import { RackHistory } from './lib/state/history';
+  import OrbitEditor from './lib/ui/OrbitEditor.svelte';
   import ModulePlate from './lib/ui/ModulePlate.svelte';
   import MixerPanel from './lib/ui/MixerPanel.svelte';
   import Transport from './lib/ui/Transport.svelte';
@@ -118,6 +119,9 @@
   let sharedDraft = $state(false);
   let canUndo = $state(false);
   let canRedo = $state(false);
+  let orbitId = $state<string | null>(null);
+  let orbitModule = $derived(orbitId === null ? undefined : rack.modules.find(candidate => candidate.id === orbitId));
+  let lanePreview: { id: string; lane: number } | undefined;
   let exportBars = $state(4);
   let exportingAudio = $state(false);
   let desktopSurface = $state(false);
@@ -212,6 +216,17 @@
       appHelpKey = 'overview';
       return;
     }
+    if (orbitModule) {
+      if (isTypingTarget(event.target) && !(event.target instanceof HTMLInputElement && event.target.type === 'range')) return;
+      if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === 'z') {
+        event.preventDefault();
+        if (event.shiftKey) redo(); else undo();
+      } else if (event.code === 'Space' && !(event.target instanceof HTMLButtonElement)) {
+        event.preventDefault();
+        if (playing) pause(); else void play();
+      }
+      return;
+    }
     if (!desktopSurface || isTypingTarget(event.target)) return;
     if (event.code === 'Space') {
       event.preventDefault();
@@ -272,8 +287,14 @@
   }
 
   function publish(): void {
-    engine.publish(toEngineSnapshot(rack), toSoundSnapshot(rack));
+    engine.publish(toEngineSnapshot(rack, lanePreview), toSoundSnapshot(rack));
     syncMetering();
+  }
+
+  function previewLane(preview?: { id: string; lane: number }): void {
+    if (lanePreview === undefined && preview === undefined) return;
+    lanePreview = preview;
+    publish();
   }
 
   function meteringRequested(): boolean {
@@ -442,6 +463,10 @@
 
   function updateModule(id: string, update: (module: RackModule) => RackModule, coalesceKey: string | null = null): void {
     replaceRack({ ...rack, modules: rack.modules.map((module) => module.id === id ? update(module) : module) }, coalesceKey);
+  }
+
+  function toggleStep(id: string, lane: number, step: number): void {
+    updateModule(id, current => toggleDrumStep(current, rack.key, lane, step));
   }
 
   function patchModule(id: string, modulePatch: Partial<RackModule>): void {
@@ -1250,7 +1275,8 @@
           onmutate={(intensity) => mutate(module.id, intensity)}
           onrevert={() => revert(module.id)}
           onschedule={(on, everyNLoops) => updateModule(module.id, (current) => setMutationSchedule(current, on, everyNLoops))}
-          onstep={(lane, step) => updateModule(module.id, (current) => toggleDrumStep(current, rack.key, lane, step))}
+          onorbit={() => { orbitId = module.id; }}
+          onstep={(lane, step) => toggleStep(module.id, lane, step)}
           onpattern={(pattern) => setPattern(module.id, pattern)}
           onpianoaudition={(event) => auditionPiano(module.id, event)}
           onautomation={(control, step, value) => addAutomationPoint(module.id, control, step, value)}
@@ -1278,4 +1304,29 @@
 
 {#if pageScrollY > 240}
   <button type="button" class="back-to-top icon-only" aria-label="Scroll to top" onclick={scrollToTop}><Icon name="arrow-up" /></button>
+{/if}
+
+{#if orbitModule}
+  {@const id = orbitModule.id}
+  <OrbitEditor
+    module={orbitModule}
+    musicalKey={rack.key}
+    {playing}
+    bpm={rack.bpm}
+    {error}
+    position={() => engine.positionBeat}
+    onplay={playing ? pause : play}
+    onstop={stop}
+    ontempo={setTempo}
+    {canUndo}
+    {canRedo}
+    onundo={undo}
+    onredo={redo}
+    onparam={(key, value) => setParam(id, key, value)}
+    oncommit={endCoalescing}
+    onedit={(params, group) => updateModule(id, current => setModuleParams(current, params), group ? `param:${id}:${group}` : null)}
+    onstep={(lane, step) => toggleStep(id, lane, step)}
+    onsolo={(lane) => previewLane(lane === null ? undefined : { id, lane })}
+    onclose={() => { orbitId = null; }}
+  />
 {/if}

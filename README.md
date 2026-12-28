@@ -2,6 +2,10 @@
 
 sequens-R is a local-first, generative MIDI sequencer for Chromium-based browsers. It is being built from the project SDD in discrete, verified phases.
 
+## Development plan
+
+[PLAN.md](PLAN.md) tracks Orbit 2.0 and Audio Engine 2.0. To continue in a new chat, ask “Lee PLAN.md y ejecuta la siguiente fase disponible hasta su cierre”. Each phase includes dependencies, tests and handoff instructions.
+
 ## Project status
 
 The [shared delay character](.agents/docs/delay-character.md) adds Delay wear (tape/bucket-brigade wow, flutter and seeded drift) and Delay drive (soft loop saturation with darker repeats) to the Rack master. Both default to 0, so saved projects and links sound exactly as before; listening approval and physical Android profiling remain open. A [WebAssembly DSP engine](.agents/docs/wasm-engine-poc.md) (AD-021) adds two Rack master choices, **Delay type** Clean/Tape and **Reverb type** Room/Hall — Tape re-pitches like real tape and Hall is a modulated eight-line FDN — and an experimental per-browser switch (Workspace → Diagnostics) that runs Acid on a Rust/WebAssembly kernel, about 1.4–2.1× faster in Chrome. Defaults are unchanged; Android render-load measurements and listening approval remain open and are gathered on the [WebAssembly acceptance sheet](.agents/docs/wasm-acceptance-sheet.md). The committed `.wasm` files are reproducible: `npm run wasm:verify` rebuilds them with the pinned Rust toolchain and checks they are byte-identical (AD-023).

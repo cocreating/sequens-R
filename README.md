@@ -44,6 +44,17 @@ Expand **Drums** or **Euclid** in the rack and choose **Orbit** beside the patte
 - **Euclid** — Select one of the three rings and adjust **Steps**, **Hits** and **Rotation**. Drag the ring to turn it, or use the arrows for a one-step change. Each hand completes a revolution in its own ring’s step count. The three rows show the generated hits.
 - **Solo** follows the selected lane while Orbit is open. Close with the × button or Escape to restore the rack mix and return to the compact grid. Keyboard users can toggle drum cells with Space or Enter and adjust the sliders with the arrow keys.
 
+### Exchange MIDI clips
+
+Open **MIDI Library** in Drums or Euclid to preview any of the twelve bundled clips offline. The eight drum grooves use the General MIDI kit. Drums maps the three chord clips and the arpeggio to kick triggers by default, merging simultaneous attacks. Euclid uses their rhythm to fit the rings. BPM labels show source tempo. Loading a clip keeps the rack tempo.
+
+Choose **Import MIDI** in Orbit and select one or several local `.mid` or `.midi` files. **Files** remembers the selection across modules until reload. Preview a range, then use **Load slot** to replace the current pattern in one undoable edit. Choose another slot in the rack to keep both patterns. Project saves include the applied pattern. The source files stay on your device.
+
+- **Drums** reads one or two bars at a time. For a four-bar groove, choose bars 1–2 and 3–4 in turn. General MIDI prioritizes channel 10 when present. Choose sequens-R for the eight consecutive kit notes 36–43. Coincident hits on the same lane merge. Imported lanes become manual overrides.
+- **Euclid** takes one bar and fits the three busiest channel/note pairs to 16-step rings. The preview counts hits displaced by rotation fitting and skipped notes. Chords and arpeggios become rhythmic triggers.
+- Use standard MIDI type 0 or 1 in 4/4 with beat timing, up to 64 bars, 512 KiB and 8,192 hits. Import quantizes to sixteenths and uses rack tempo and module dynamics.
+- **Export MIDI** writes the active Drums pattern or one bar of Euclid as a type 1 clip. Orbit includes a sequencer event for global drum swing or independent Euclid ring lengths, hits, rotations and notes. If another editor removes it, Orbit fits the notes again.
+
 ## Local development
 
 Requirements: Node.js 20.19 or newer and Google Chrome.

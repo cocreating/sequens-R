@@ -5,10 +5,12 @@
   import type { MusicalKey } from '../core/pattern';
   import type { NumericParams } from '../generators';
   import { moveHit, orbitTracks, rotateLane, wrap } from './orbit';
+  import OrbitMidi from './OrbitMidi.svelte';
   import OrbitWheel from './OrbitWheel.svelte';
   import Icon from './Icon.svelte';
 
   interface Props {
+    files: File[];
     module: RackModule;
     musicalKey: MusicalKey;
     bpm: number;
@@ -30,7 +32,7 @@
     onclose: () => void;
   }
 
-  let { module, musicalKey, playing, bpm, error, canUndo, canRedo, position, onplay, onstop, ontempo,
+  let { files = $bindable(), module, musicalKey, playing, bpm, error, canUndo, canRedo, position, onplay, onstop, ontempo,
     onundo, onredo, onparam, oncommit, onedit, onstep, onsolo, onclose }: Props = $props();
 
   let dialog: HTMLDialogElement;
@@ -160,6 +162,7 @@
           </div>
         {/if}
       </div>
+      <OrbitMidi bind:files {module} {musicalKey} {bpm} {onedit} />
       <div class="rows" class:euclid={!drums} class:long={drums && pattern.lengthSteps === 32}>
         {#each tracks as row, lane (lane)}
           {@const current = currentStep(lane)}

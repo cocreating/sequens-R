@@ -119,6 +119,7 @@
   let sharedDraft = $state(false);
   let canUndo = $state(false);
   let canRedo = $state(false);
+  let orbitFiles = $state.raw<File[]>([]);
   let orbitId = $state<string | null>(null);
   let orbitModule = $derived(orbitId === null ? undefined : rack.modules.find(candidate => candidate.id === orbitId));
   let lanePreview: { id: string; lane: number } | undefined;
@@ -1309,6 +1310,7 @@
 {#if orbitModule}
   {@const id = orbitModule.id}
   <OrbitEditor
+    bind:files={orbitFiles}
     module={orbitModule}
     musicalKey={rack.key}
     {playing}

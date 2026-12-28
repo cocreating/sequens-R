@@ -61,10 +61,17 @@ function conductorTrack(bpm: number, endTick: number): number[] {
   ], endTick, 'sequens-R');
 }
 
-function moduleTrack(module: RackModule, rack: RackState, bars: number): number[] {
+function moduleTrack(module: RackModule, rack: Pick<RackState, 'key' | 'modules'>, bars: number, orbit = false): number[] {
   const pattern = modulePattern(module, rack.key, rack.modules);
   const totalBeats = bars * BEATS_PER_BAR;
   const events: TimedMidiEvent[] = [];
+  if (orbit) {
+    // Standard players skip this private event. Keep independent cycles editable on return.
+    const fields = module.type === 'drums' ? [0, module.params.swing!] :
+      [1, ...[1, 2, 3].flatMap(ring => ['steps', 'hits', 'rotation', 'note'].map(key => module.params[key + ring]!))];
+    const data = [...orbitSignature, ...fields];
+    events.push({ tick: 0, order: -1, bytes: [0xff, 0x7f, ...variableLength(data.length), ...data] });
+  }
   for (const note of pattern.events) {
     const laneLength = note.lane === undefined ? undefined : pattern.laneLengths?.[note.lane];
     const cycleBeats = (laneLength ?? pattern.lengthSteps) / pattern.stepsPerBeat;
@@ -93,4 +100,14 @@ export function createSmfType1(rack: RackState, bars: number, moduleId: string |
   const endTick = bars * BEATS_PER_BAR * PPQ;
   const header = chunk('MThd', [...uint16(1), ...uint16(modules.length + 1), ...uint16(PPQ)]);
   return new Uint8Array([...header, ...conductorTrack(rack.bpm, endTick), ...modules.flatMap((module) => moduleTrack(module, rack, bars))]);
+}
+
+export const orbitSignature = [0x7d, ...utf8('Orbit'), 1];
+
+export function createOrbitMidi(module: RackModule, key: RackState['key'], bpm: number): Uint8Array {
+  if (module.type !== 'drums' && module.type !== 'euclid') throw new TypeError('Expected a rhythm module.');
+  const bars = module.type === 'drums' ? module.params.steps! / 16 : 1;
+  const header = chunk('MThd', [...uint16(1), ...uint16(2), ...uint16(PPQ)]);
+  return new Uint8Array([...header, ...conductorTrack(bpm, bars * BEATS_PER_BAR * PPQ),
+    ...moduleTrack(module, { key, modules: [] }, bars, true)]);
 }

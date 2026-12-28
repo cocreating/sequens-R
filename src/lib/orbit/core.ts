@@ -3,6 +3,7 @@ import type { NumericParams } from '../generators';
 import type { RackModule } from '../state/rack';
 import type { previewMidi } from '../midi/orbit';
 import type { createOrbitMidi } from '../export/smf';
+import type { OrbitMelodyProjection } from './melody';
 
 export type OrbitKind = 'rhythm' | 'polyrhythm' | 'melody' | 'harmony'
   | 'continuous-field' | 'modulation' | 'automation';
@@ -13,9 +14,10 @@ export interface OrbitTrack {
   length: number;
   events: readonly NoteEvent[];
   steps: readonly { phase: number; active: boolean; value?: number }[];
+  melody?: OrbitMelodyProjection;
 }
 
-interface Control {
+export interface OrbitControl {
   key: string;
   label: string;
   min: number;
@@ -23,6 +25,7 @@ interface Control {
   value: number;
   step?: number;
   unit?: string;
+  options?: readonly string[];
   // Compound changes must enter history as a single parameter edit.
   change?: (value: number) => NumericParams;
 }
@@ -46,16 +49,22 @@ export interface OrbitAdapter {
   title: string;
   summary: string;
   hint: string;
+  unit?: readonly [singular: string, plural: string];
   selection: 'outer' | 'nearest';
   playhead: 'shared' | 'per-ring';
   solo: boolean;
   lengths?: readonly number[];
   midi?: OrbitMidiCapabilities;
   tracks: (pattern: Pattern, params: NumericParams) => OrbitTrack[];
-  controls: (params: NumericParams, lane: number, track: OrbitTrack) => Control[];
+  controls: (params: NumericParams, lane: number, track: OrbitTrack) => OrbitControl[];
   toggle?: Edit;
   rotate?: Edit;
   move?: (module: RackModule, pattern: Pattern, lane: number, from: number, to: number) => NumericParams;
+}
+
+export function formatEventCount(adapter: Pick<OrbitAdapter, 'kind' | 'unit'>, count: number): string {
+  const [singular, plural] = adapter.unit ?? (adapter.kind === 'melody' ? ['note', 'notes'] : ['hit', 'hits']);
+  return `${count} ${count === 1 ? singular : plural}`;
 }
 
 export function wrap(value: number, length: number): number {

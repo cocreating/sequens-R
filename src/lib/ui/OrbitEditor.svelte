@@ -4,7 +4,14 @@
   import { modulePattern, type RackModule } from '../state/rack';
   import type { MusicalKey } from '../core/pattern';
   import type { NumericParams } from '../generators';
-  import { currentStep, type OrbitAdapter } from '../orbit/core';
+  import { currentStep, formatEventCount, type OrbitAdapter, type OrbitControl } from '../orbit/core';
+  import {
+    activeMelodyNoteIndex,
+    formatDurationSteps,
+    formatStepNumber,
+    PITCH_NAMES,
+    type OrbitMelodyNote,
+  } from '../orbit/melody';
   import OrbitMidi from './OrbitMidi.svelte';
   import OrbitWheel from './OrbitWheel.svelte';
   import Icon from './Icon.svelte';
@@ -33,6 +40,19 @@
     onclose: () => void;
   }
 
+  const SCALE_LABELS: Readonly<Record<MusicalKey['scale'], string>> = {
+    major: 'Major',
+    minor: 'Minor',
+    dorian: 'Dorian',
+    phrygian: 'Phrygian',
+    lydian: 'Lydian',
+    mixolydian: 'Mixolydian',
+    locrian: 'Locrian',
+    harmonicMinor: 'Harmonic minor',
+    pentMinor: 'Minor pentatonic',
+    blues: 'Blues',
+  };
+
   let { files = $bindable(), module, musicalKey, playing, bpm, error, canUndo, canRedo, position, onplay, onstop, ontempo,
     onundo, onredo, onparam, oncommit, onedit, adapter, rackModules, onsolo, onclose }: Props = $props();
 
@@ -40,6 +60,10 @@
   let active = $state(0);
   let solo = $state(false);
   let beat = $state<number | null>(null);
+  // Melody selection tracks either a note startStep (with occurrence index for coincident notes) or a rest step.
+  let selectedStart = $state<number | null>(null);
+  let selectedOccurrence = $state(0);
+  let selectedRestStep = $state<number | null>(null);
   // A gesture previews one candidate locally and commits once on pointer-up.
   let pending = $state.raw<NumericParams | null>(null);
   let original = $derived(modulePattern(module, musicalKey, rackModules));
@@ -47,9 +71,56 @@
   let pattern = $derived(pending ? modulePattern({ ...module, params }, musicalKey, rackModules) : original);
   let tracks = $derived(adapter.tracks(pattern, params));
   let track = $derived(tracks[active]!);
+  let melody = $derived(track.melody ?? null);
   let stepPosition = $derived(beat === null ? null : beat * pattern.stepsPerBeat);
   let wheelPosition = $derived(stepPosition !== null && prefersReducedMotion.current ? Math.floor(stepPosition) : stepPosition);
   let controls = $derived(adapter.controls(params, active, track));
+  let keyLabel = $derived(`${PITCH_NAMES[musicalKey.root] ?? 'C'} ${SCALE_LABELS[musicalKey.scale]}`);
+  let activeMelodyIndex = $derived(melody ? activeMelodyNoteIndex(melody, stepPosition) : -1);
+
+  let melodyCells = $derived.by(() => {
+    if (!melody) return [];
+    const byStep: OrbitMelodyNote[][] = Array.from({ length: melody.length }, () => []);
+    for (const note of melody.notes) {
+      byStep[note.stepIndex]?.push(note);
+    }
+    const cells: Array<{ key: string; step: number; note: OrbitMelodyNote | null }> = [];
+    for (let step = 0; step < melody.length; step++) {
+      const bucket = byStep[step]!;
+      if (bucket.length > 0) {
+        for (const note of bucket) cells.push({ key: `n-${note.index}`, step, note });
+      } else {
+        cells.push({ key: `r-${step}`, step, note: null });
+      }
+    }
+    return cells;
+  });
+
+  let melodySelection = $derived.by((): { note: OrbitMelodyNote | null; step: number | null } => {
+    if (!melody) return { note: null, step: null };
+    if (melody.notes.length === 0) {
+      return {
+        note: null,
+        step: selectedRestStep !== null && selectedRestStep < melody.length ? selectedRestStep : null,
+      };
+    }
+    if (selectedRestStep !== null && selectedRestStep < melody.length) {
+      const onRestStep = melody.notes.find((note) => note.stepIndex === selectedRestStep) ?? null;
+      return { note: onRestStep, step: selectedRestStep };
+    }
+    if (selectedStart !== null && selectedStart < melody.length) {
+      const exact = melody.notes.filter((note) => Math.abs(note.wrappedStartStep - selectedStart!) < 1e-6);
+      if (exact.length > 0) {
+        const chosen = exact[Math.min(selectedOccurrence, exact.length - 1)]!;
+        return { note: chosen, step: chosen.stepIndex };
+      }
+      const stepIndex = Math.min(melody.length - 1, Math.floor(selectedStart));
+      const sameStep = melody.notes.find((note) => note.stepIndex === stepIndex) ?? null;
+      return { note: sameStep, step: stepIndex };
+    }
+    const first = melody.notes[0]!;
+    return { note: first, step: first.stepIndex };
+  });
 
   onMount(() => {
     dialog.showModal();
@@ -75,7 +146,25 @@
   function select(index: number) {
     if (active === index) return;
     active = index;
+    selectedStart = null;
+    selectedOccurrence = 0;
+    selectedRestStep = null;
     if (solo) onsolo(index);
+  }
+
+  function selectMelody(noteIndex: number | null, stepIndex: number) {
+    if (!melody) return;
+    if (noteIndex !== null && melody.notes[noteIndex]) {
+      const note = melody.notes[noteIndex]!;
+      const sameStart = melody.notes.filter((candidate) => Math.abs(candidate.wrappedStartStep - note.wrappedStartStep) < 1e-6);
+      selectedStart = note.wrappedStartStep;
+      selectedOccurrence = Math.max(0, sameStart.findIndex((candidate) => candidate.index === note.index));
+      selectedRestStep = null;
+      return;
+    }
+    selectedStart = null;
+    selectedOccurrence = 0;
+    selectedRestStep = stepIndex;
   }
 
   function toggle(lane: number, step: number) {
@@ -92,6 +181,25 @@
   function finish(commit: boolean) {
     if (commit && pending && pending !== module.params) onedit(pending);
     pending = null;
+  }
+
+  function formatValue(control: OrbitControl): string {
+    if (control.options) return control.options[control.value] ?? String(control.value);
+    if (!control.unit) return String(control.value);
+    return control.unit === '%' ? `${control.value}%` : `${control.value} ${control.unit}`;
+  }
+
+  function melodyPadLabel(cell: { step: number; note: OrbitMelodyNote | null }): string {
+    if (!cell.note) return `Step ${cell.step + 1}, rest`;
+    const parts = [
+      cell.note.label,
+      `step ${formatStepNumber(cell.note.startStep)}`,
+      `velocity ${cell.note.velocity}`,
+    ];
+    if (cell.note.accent) parts.push('accent');
+    if (cell.note.slide) parts.push('slide');
+    if (cell.note.wraps) parts.push('wraps cycle');
+    return parts.join(', ');
   }
 </script>
 
@@ -118,14 +226,30 @@
   {#if error}<p role="alert">{error}</p>{/if}
   <div class="editor" style:--active={'var(--lane' + active + ')'}>
     <section class="clock" aria-label="Orbit sequencer">
-      <OrbitWheel stepsPerBeat={pattern.stepsPerBeat} {tracks} {adapter} {active} {solo} position={wheelPosition}
-        onselect={select} ontoggle={toggle} onpreview={preview} onfinish={finish} />
+      <OrbitWheel
+        stepsPerBeat={pattern.stepsPerBeat}
+        {tracks}
+        {adapter}
+        {active}
+        {solo}
+        position={wheelPosition}
+        selectedNote={melodySelection.note?.index ?? null}
+        selectedStep={melodySelection.step}
+        onselect={select}
+        onselectnote={melody ? selectMelody : undefined}
+        ontoggle={toggle}
+        onpreview={preview}
+        onfinish={finish}
+      />
       <p>{adapter.hint}</p>
     </section>
     <section class="bank" aria-label="Orbit steps">
       <div class="summary">
         <h3>{adapter.title}</h3>
         <span class="code">{adapter.summary}</span>
+        {#if melody}
+          <span class="code key-badge">{keyLabel}</span>
+        {/if}
         {#if adapter.lengths}
           <div class="size" role="group" aria-label="Pattern length">
             {#each adapter.lengths as count (count)}
@@ -137,34 +261,114 @@
       {#if adapter.midi}
         <OrbitMidi capabilities={adapter.midi} bind:files {module} {musicalKey} {bpm} {onedit} />
       {/if}
-      <div class="rows" class:cycles={adapter.selection === 'nearest'} class:long={pattern.lengthSteps === 32}>
-        {#each tracks as row, lane (lane)}
-          {@const current = currentStep(row, stepPosition)}
-          <div class="lane" class:selected={active === lane} class:quiet={solo && active !== lane} style:--voice={'var(--lane' + lane + ')'}>
-            <button type="button" class="name" aria-pressed={active === lane} onclick={() => select(lane)}>
-              <i></i>{row.name}
-              {#if row.detail}<span class="code">{row.detail}</span>{/if}
-            </button>
-            <div class="steps" role="group" aria-label={row.name + ' steps'}>
-              {#each row.steps as cell, index (index)}
-                {@const now = current === index}
-                {#if adapter.toggle}
-                  <button type="button" class="pad" class:hit={cell.active} class:now class:accent={index % pattern.stepsPerBeat === 0}
-                    aria-label={row.name + ', step ' + (index + 1)} aria-pressed={cell.active}
-                    aria-current={now ? 'step' : undefined} onclick={() => toggle(lane, index)}>
-                    <span>{index + 1}</span>
-                  </button>
-                {:else}
-                  <span class="pad" class:hit={cell.active} class:now aria-hidden="true"></span>
-                {/if}
-              {/each}
-            </div>
+      {#if melody}
+        {@const current = currentStep(track, stepPosition)}
+        <div class="melody-bank" style:--voice="var(--active)">
+          <div class="melody-header">
+            <span class="melody-title"><i></i>{track.name}</span>
+            {#if track.detail}<span class="code">{track.detail}</span>{/if}
           </div>
-        {/each}
-      </div>
-      <div class="tools">
+          <div class="melody-strip" role="group" aria-label={track.name + ' notes'}>
+            {#each melodyCells as cell (cell.key)}
+              {@const note = cell.note}
+              {@const isSelected = note ? melodySelection.note?.index === note.index : melodySelection.note === null && melodySelection.step === cell.step}
+              {@const isNow = note ? activeMelodyIndex === note.index : current === cell.step}
+              <button
+                type="button"
+                class="pad melody-pad"
+                class:hit={note !== null}
+                class:rest={note === null}
+                class:selected={isSelected}
+                class:now={isNow}
+                class:accent={cell.step % pattern.stepsPerBeat === 0}
+                class:note-accent={note?.accent === true}
+                class:note-slide={note?.slide === true}
+                aria-label={melodyPadLabel(cell)}
+                aria-pressed={isSelected}
+                aria-current={isNow ? 'step' : undefined}
+                onclick={() => selectMelody(note ? note.index : null, cell.step)}
+              >
+                {#if note}
+                  <span class="pitch-meter" aria-hidden="true" style:--pitch={note.pitchNorm}></span>
+                  <span class="note-label">{note.label}</span>
+                  {#if note.accent || note.slide}
+                    <span class="note-flags" aria-hidden="true">{note.accent ? 'A' : ''}{note.slide ? 'S' : ''}</span>
+                  {/if}
+                {:else}
+                  <span class="rest-label">{cell.step + 1}</span>
+                {/if}
+              </button>
+            {/each}
+          </div>
+          <section class="inspector" aria-label="Note inspector">
+            {#if melodySelection.note}
+              {@const note = melodySelection.note}
+              {@const slideTarget = note.slideTo !== null ? melody.notes[note.slideTo] : null}
+              <div class="inspector-main">
+                <strong>{note.label}</strong>
+                <span class="code">Oct {note.octave}</span>
+                <span class="code">MIDI {note.pitch}</span>
+                <span class="code">Step {formatStepNumber(note.startStep)}</span>
+                <span class="code">Dur {formatDurationSteps(note.durationSteps)} st</span>
+                <span class="code">Vel {note.velocity} ({Math.round(note.intensity * 100)}%)</span>
+              </div>
+              {#if note.accent || note.slide || note.wraps}
+                <div class="inspector-badges">
+                  {#if note.accent}<span class="badge">Accent</span>{/if}
+                  {#if note.slide}<span class="badge">{slideTarget ? `Slide → ${slideTarget.label}` : 'Slide'}</span>{/if}
+                  {#if note.wraps}<span class="badge">Wraps cycle</span>{/if}
+                </div>
+              {/if}
+            {:else if melody.notes.length === 0}
+              <div class="inspector-main">
+                <strong>Silent pattern</strong>
+                <span class="code">0 notes</span>
+                <span class="code">{melody.length} rests</span>
+              </div>
+            {:else if melodySelection.step !== null}
+              <div class="inspector-main">
+                <strong>Rest</strong>
+                <span class="code">Step {melodySelection.step + 1} / {melody.length}</span>
+                <span class="code">{melody.silentSteps} {melody.silentSteps === 1 ? 'rest' : 'rests'}</span>
+              </div>
+            {/if}
+          </section>
+        </div>
+      {:else}
+        <div class="rows" class:cycles={adapter.selection === 'nearest'} class:long={pattern.lengthSteps === 32}>
+          {#each tracks as row, lane (lane)}
+            {@const current = currentStep(row, stepPosition)}
+            <div class="lane" class:selected={active === lane} class:quiet={solo && active !== lane} style:--voice={'var(--lane' + lane + ')'}>
+              <button type="button" class="name" aria-pressed={active === lane} onclick={() => select(lane)}>
+                <i></i>{row.name}
+                {#if row.detail}<span class="code">{row.detail}</span>{/if}
+              </button>
+              <div class="steps" role="group" aria-label={row.name + ' steps'}>
+                {#each row.steps as cell, index (index)}
+                  {@const now = current === index}
+                  {#if adapter.toggle}
+                    <button type="button" class="pad" class:hit={cell.active} class:now class:accent={index % pattern.stepsPerBeat === 0}
+                      aria-label={row.name + ', step ' + (index + 1)} aria-pressed={cell.active}
+                      aria-current={now ? 'step' : undefined} onclick={() => toggle(lane, index)}>
+                      <span>{index + 1}</span>
+                    </button>
+                  {:else}
+                    <span class="pad" class:hit={cell.active} class:now aria-hidden="true"></span>
+                  {/if}
+                {/each}
+              </div>
+            </div>
+          {/each}
+        </div>
+      {/if}
+      <div class="tools" class:melody-tools={melody !== null}>
         <strong>{track.name}</strong>
-        <span class="code">{track.events.length} hits</span>
+        <span class="code count-label">{formatEventCount(adapter, track.events.length)}</span>
+        {#if melody && (melody.accentCount > 0 || melody.slideCount > 0)}
+          <span class="code articulation-summary">
+            {#if melody.accentCount > 0}{melody.accentCount} acc{/if}{#if melody.accentCount > 0 && melody.slideCount > 0} · {/if}{#if melody.slideCount > 0}{melody.slideCount} slide{/if}
+          </span>
+        {/if}
         {#if adapter.solo}
           <button type="button" aria-pressed={solo} aria-label={'Solo ' + track.name}
             onclick={() => { solo = !solo; onsolo(solo ? active : null); }}>Solo</button>
@@ -177,17 +381,37 @@
           {/each}
         {/if}
       </div>
-      <div class="params">
+      <div class="params" class:grid={controls.length > 3}>
         {#each controls as control (control.key)}
-          <label>
-            <span class="code">{control.label} <output>{control.value}{control.unit ?? ''}</output></span>
-            <input type="range" min={control.min} max={control.max} step={control.step ?? 1} value={control.value} aria-label={control.label}
-              oninput={(event) => {
-                const value = event.currentTarget.valueAsNumber;
-                if (control.change) onedit(control.change(value), control.key);
-                else onparam(control.key, value);
-              }} onchange={oncommit} />
-          </label>
+          {#if control.options}
+            <label class="select-control">
+              <span class="code">{control.label}</span>
+              <select
+                aria-label={control.label}
+                value={control.value}
+                onchange={(event) => {
+                  const value = Number(event.currentTarget.value);
+                  if (control.change) onedit(control.change(value), control.key);
+                  else onparam(control.key, value);
+                  oncommit();
+                }}
+              >
+                {#each control.options as option, optionIndex (option)}
+                  <option value={control.min + optionIndex * (control.step ?? 1)}>{option}</option>
+                {/each}
+              </select>
+            </label>
+          {:else}
+            <label>
+              <span class="code">{control.label} <output>{formatValue(control)}</output></span>
+              <input type="range" min={control.min} max={control.max} step={control.step ?? 1} value={control.value} aria-label={control.label}
+                oninput={(event) => {
+                  const value = event.currentTarget.valueAsNumber;
+                  if (control.change) onedit(control.change(value), control.key);
+                  else onparam(control.key, value);
+                }} onchange={oncommit} />
+            </label>
+          {/if}
         {/each}
       </div>
     </section>
@@ -211,7 +435,7 @@
     container-type: inline-size;
   }
   dialog::backdrop { background: rgb(0 0 0 / 78%); }
-  header, .transport, .history, h2, .summary, .tools, .name, .size {
+  header, .transport, .history, h2, .summary, .tools, .name, .size, .melody-header, .melody-title, .inspector-main, .inspector-badges {
     display: flex; align-items: center; gap: 6px; min-width: 0;
   }
   header {
@@ -227,7 +451,7 @@
   }
   button { display: inline-flex; align-items: center; justify-content: center; padding: 0 10px; gap: 6px; font-weight: 600; }
   button:disabled { opacity: .45; }
-  button:focus-visible { outline: 2px solid var(--text); outline-offset: 1px; z-index: 1; }
+  button:focus-visible, select:focus-visible { outline: 2px solid var(--text); outline-offset: 1px; z-index: 1; }
   header button, .tools button, .size button { min-width: 44px; min-height: 44px; }
   .transport { order: 1; flex: 1 1 100%; justify-content: end; }
   .transport label { margin-right: auto; color: var(--text-1); font: 500 11px var(--font-data); }
@@ -241,7 +465,8 @@
   }
   .clock p { color: var(--text-1); font-size: .96rem; text-align: center; line-height: 1.2; text-wrap: balance; }
   .bank { padding: clamp(10px, 2cqw, 28px); display: grid; align-content: center; gap: 13px; min-width: 0; }
-  .summary { gap: 10px; }
+  .summary { gap: 10px; flex-wrap: wrap; }
+  .key-badge { margin-left: auto; color: var(--text-body); }
   .size { margin-left: auto; background: var(--n-800); padding: 3px; border-radius: 7px; gap: 2px; }
   .size button { background: transparent; padding: 0; font: 500 .85rem var(--font-data); border: 0; }
   .size button[aria-pressed=true] { background: var(--n-500); color: var(--text); }
@@ -258,7 +483,7 @@
     box-shadow: inset 0 -2px var(--voice); font-weight: 600;
   }
   i { width: 6px; height: 6px; background: var(--voice); border-radius: 50%; flex-shrink: 0; }
-  .selected i { border-radius: 1px; rotate: 45deg; box-shadow: 0 0 7px var(--voice); }
+  .selected i, .melody-title i { border-radius: 1px; rotate: 45deg; box-shadow: 0 0 7px var(--voice); }
   .steps { display: grid; grid-template-columns: repeat(8, minmax(0, 1fr)); gap: 3px; grid-column: 1 / -1; opacity: var(--voice-alpha, 1); }
   .rows:not(.cycles) .steps { order: 1; margin-top: 5px; }
   .pad {
@@ -279,15 +504,60 @@
   .cycles .pad { height: 17px; }
   .cycles .name { background: transparent; border: none; box-shadow: none; justify-content: flex-start; font-size: 1.08rem; }
   .name .code { margin-left: auto; }
-  .tools { border-top: 1px solid var(--n-460); padding-top: 12px; }
+  .melody-bank { display: grid; gap: 10px; min-width: 0; }
+  .melody-header { justify-content: space-between; flex-wrap: wrap; }
+  .melody-title { color: var(--text); font-size: 1rem; font-weight: 600; }
+  .melody-strip {
+    display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 4px;
+    padding: 6px; background: var(--n-800); border-radius: 7px; box-shadow: var(--well-lg);
+  }
+  .melody-pad {
+    min-height: 44px; overflow: hidden; padding: 4px 2px; gap: 2px;
+    background: var(--n-700); color: var(--text-1);
+  }
+  .melody-pad.accent { background: var(--n-620); }
+  .melody-pad.hit { background: color-mix(in srgb, var(--voice) 22%, var(--n-750)); color: var(--text); }
+  .melody-pad.selected { box-shadow: inset 0 0 0 2px var(--text); }
+  .melody-pad.hit.selected { background: var(--voice); color: var(--n-900); }
+  .melody-pad.hit.now { background: color-mix(in srgb, var(--voice) 55%, var(--text-hi)); color: var(--n-900); }
+  .pitch-meter {
+    position: absolute; inset: auto 0 0; height: calc(16% + var(--pitch, 0) * 68%);
+    background: currentColor; opacity: .16; pointer-events: none;
+  }
+  .note-label { position: relative; font: 600 .78rem/1 var(--font-data); }
+  .rest-label { font: 500 .72rem/1 var(--font-data); color: var(--text-1); }
+  .note-flags {
+    position: absolute; top: 2px; right: 3px; font: 700 .58rem/1 var(--font-data);
+    letter-spacing: .04em; opacity: .9;
+  }
+  .inspector {
+    display: grid; gap: 6px; padding: 9px 11px; border-radius: 7px;
+    background: var(--n-800); box-shadow: var(--well-md); min-width: 0;
+  }
+  .inspector-main { flex-wrap: wrap; gap: 6px 12px; }
+  .inspector-main strong { color: var(--active); font: 600 1.05rem/1 var(--font-data); }
+  .inspector-badges { flex-wrap: wrap; gap: 6px; }
+  .badge {
+    display: inline-flex; align-items: center; padding: 2px 7px; border-radius: var(--radius-chip);
+    background: var(--n-640); color: var(--text); font: 600 .66rem/1.2 var(--font-data);
+    text-transform: uppercase; letter-spacing: .05em;
+  }
+  .tools { border-top: 1px solid var(--n-460); padding-top: 12px; flex-wrap: wrap; }
   .tools strong { color: var(--active); font-size: 1.18rem; white-space: nowrap; }
-  .tools .code { display: none; }
+  .tools:not(.melody-tools) .code { display: none; }
+  .articulation-summary { margin-left: auto; }
   .tools button:first-of-type { margin-left: auto; }
   .params { display: flex; gap: clamp(10px, 1.5cqw, 24px); }
-  .params label { flex: 1; min-width: 0; }
-  .params span { display: flex; justify-content: space-between; gap: 3px; font-size: clamp(.61rem, 1.4cqw, .72rem); }
+  .params.grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px 14px; }
+  .params label { flex: 1; min-width: 0; display: grid; gap: 4px; }
+  .params span { display: flex; justify-content: space-between; gap: 3px; font-size: clamp(.65rem, 1.4cqw, .74rem); }
   output { color: var(--text); }
   .params input { display: block; width: 100%; min-width: 0; margin: 0; padding: 0; accent-color: var(--active); background: transparent; }
+  .params select {
+    width: 100%; min-width: 0; min-height: 44px; padding: 0 8px;
+    font: 500 .88rem var(--font-data); color: var(--text); background: var(--n-800);
+    border: 1px solid var(--n-460); border-radius: var(--radius-control);
+  }
   [role=alert] { padding: 10px; color: var(--danger); }
   @container (max-width: 719px) {
     .rows:not(.cycles) .lane:not(.selected) .steps { display: none; }
@@ -306,7 +576,8 @@
     .params span { letter-spacing: 0; }
   }
   @container (width >= 420px) {
-    .tools .code { display: inline; }
+    .tools:not(.melody-tools) .code { display: inline; }
+    .melody-strip { grid-template-columns: repeat(8, minmax(0, 1fr)); }
   }
   @container (width >= 720px) {
     h2 { max-width: 34%; }
@@ -323,17 +594,21 @@
     .rows:not(.cycles) .name { min-height: 0; padding: 0; border: 0; box-shadow: none; background: transparent; justify-content: flex-start; }
     .rows:not(.cycles) .lane .steps { display: grid; grid-column: 2; grid-template-columns: repeat(16, minmax(0, 1fr)); margin: 0; }
     .pad:nth-child(4n+5) { margin-left: 2px; }
-    .pad span { display: none; }
-    .pad.hit::after { content: ''; width: 4px; height: 4px; background: var(--n-800); opacity: .55; border-radius: 50%; }
+    .melody-pad:nth-child(4n+5) { margin-left: 0; }
+    .pad:not(.melody-pad) span { display: none; }
+    .pad:not(.melody-pad).hit::after { content: ''; width: 4px; height: 4px; background: var(--n-800); opacity: .55; border-radius: 50%; }
     .name { font-size: clamp(.9rem, 1.7cqw, 1.12rem); }
     .selected button.pad.hit { box-shadow: 0 0 10px color-mix(in srgb, var(--voice) 25%, transparent); }
     .cycles .lane { padding: 5px 16px 16px; }
+    .params.grid { grid-template-columns: repeat(auto-fit, minmax(8.5rem, 1fr)); }
   }
   @media (pointer:fine) {
     @container (width >= 720px) {
-      button.pad { min-height: clamp(23px, 2.8cqw, 32px); }
+      button.pad:not(.melody-pad) { min-height: clamp(23px, 2.8cqw, 32px); }
+      button.melody-pad { min-height: 36px; }
       .tools button, .size button { min-width: 38px; min-height: 34px; }
       .long button.pad { min-height: 19px; }
+      .params select { min-height: 34px; }
       button.pad:hover { outline: 1px solid var(--voice); }
     }
   }

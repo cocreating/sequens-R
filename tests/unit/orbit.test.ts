@@ -3,8 +3,8 @@ import { STARTER_RACK } from '../../src/lib/share/starter';
 import {
   createModule, createRackState, modulePattern, setModuleParams, toggleDrumStep, toEngineSnapshot,
 } from '../../src/lib/state/rack';
-import { currentStep, nearestStep } from '../../src/lib/orbit/core';
-import { drums as rhythm, euclid as poly, orbitAdapter } from '../../src/lib/orbit/adapters';
+import { currentStep, formatEventCount, nearestStep } from '../../src/lib/orbit/core';
+import { acid, bass, drums as rhythm, euclid as poly, orbitAdapter } from '../../src/lib/orbit/adapters';
 import { CORE_MODULE_TYPES, DESKTOP_MODULE_TYPES } from '../../src/lib/core/pattern';
 import { readMidi } from '../../src/lib/midi/orbit';
 
@@ -14,11 +14,25 @@ const pattern = modulePattern(drums, rack.key);
 
 describe('Orbit', () => {
   it('registers only supported modules and exposes only legal gestures', () => {
-    expect([...CORE_MODULE_TYPES, ...DESKTOP_MODULE_TYPES].filter(orbitAdapter)).toEqual(['drums', 'euclid']);
-    expect(orbitAdapter('drums')).toMatchObject({ kind: 'rhythm', selection: 'outer', playhead: 'shared' });
-    expect(orbitAdapter('euclid')).toMatchObject({ kind: 'polyrhythm', selection: 'nearest', playhead: 'per-ring' });
+    expect([...CORE_MODULE_TYPES, ...DESKTOP_MODULE_TYPES].filter(orbitAdapter)).toEqual(['drums', 'bass', 'acid', 'euclid']);
+    expect(orbitAdapter('drums')).toMatchObject({ kind: 'rhythm', selection: 'outer', playhead: 'shared', solo: true });
+    expect(orbitAdapter('euclid')).toMatchObject({ kind: 'polyrhythm', selection: 'nearest', playhead: 'per-ring', solo: true });
+    expect(orbitAdapter('acid')).toMatchObject({ kind: 'melody', selection: 'outer', playhead: 'shared', solo: false });
+    expect(orbitAdapter('bass')).toMatchObject({ kind: 'melody', selection: 'outer', playhead: 'shared', solo: false });
     expect(poly.toggle).toBeUndefined();
     expect(poly.move).toBeUndefined();
+    for (const adapter of [acid, bass]) {
+      expect(adapter.toggle).toBeUndefined();
+      expect(adapter.move).toBeUndefined();
+      expect(adapter.rotate).toBeUndefined();
+      expect(adapter.midi).toBeUndefined();
+      expect(adapter.lengths).toBeUndefined();
+    }
+    expect(formatEventCount(rhythm, 1)).toBe('1 hit');
+    expect(formatEventCount(rhythm, 4)).toBe('4 hits');
+    expect(formatEventCount(acid, 0)).toBe('0 notes');
+    expect(formatEventCount(acid, 1)).toBe('1 note');
+    expect(formatEventCount(bass, 8)).toBe('8 notes');
     expect(rhythm.toggle!(drums, pattern, 0, 31)).toEqual(toggleDrumStep(drums, rack.key, 0, 31).params);
   });
 

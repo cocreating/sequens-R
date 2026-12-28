@@ -40,15 +40,16 @@ Phase 6 implementation and automated acceptance are complete. Arp, Euclid, Piano
 
 The application deliberately uses Svelte 5 with Vite rather than SvelteKit. sequens-R is currently a single-screen, client-only, offline-first instrument, so SvelteKit's routing and server-rendering facilities would add browser/SSR boundaries without improving AudioWorklet scheduling or synthesis performance. This decision should be revisited if the product gains multiple routes, server endpoints, authentication, cloud storage, or a separately prerendered public site.
 
-## Edit rhythms with Orbit
+## Edit patterns with Orbit
 
-[Orbit Core](src/lib/orbit/README.md) documents the typed adapter registry, editing and MIDI contracts, verification status and steps for adding modules. Drums and Euclid share one editor, rack history and transport. Only these two adapters are enabled. Audio synthesis stays in the existing engine.
+[Orbit Core & Melody](src/lib/orbit/README.md) documents the typed adapter registry, shared melodic projection, editing and MIDI contracts, verification status and steps for adding modules. Drums, Euclid, Acid and Bass share one editor, rack history and transport. Audio synthesis stays in the existing engine.
 
-Expand **Drums** or **Euclid** in the rack and choose **Orbit** beside the pattern slots. The small grid and the expanded editor share the active slot. Press **Play** to listen, **Pause** to hold your position or **Stop** to return to the start. Tempo and Undo/Redo apply to the rack. During playback, the scheduler applies pattern edits at its next safe bar boundary.
+Expand **Drums**, **Euclid**, **Acid** or **Bass** in the rack and choose **Orbit** beside the pattern slots. The compact grid and the expanded editor share the active slot and work without starting audio. Press **Play** to listen, **Pause** to hold your position or **Stop** to return to the start. Tempo and Undo/Redo apply to the rack. During playback, the scheduler applies pattern edits at its next safe bar boundary.
 
 - **Drums** — Select a lane name. Tap a step in the grid or on the outer circle to add or remove a hit. Drag a hit to an empty step to move it. Drag inside the circle or use the arrows to rotate the selected lane. Choose 16 or 32 steps. **Global swing** shifts alternating steps across all eight lanes. On narrow screens the grid shows the selected lane.
 - **Euclid** — Select one of the three rings and adjust **Steps**, **Hits** and **Rotation**. Drag the ring to turn it, or use the arrows for a one-step change. Each hand completes a revolution in its own ring’s step count. The three rows show the generated hits.
-- **Solo** follows the selected lane while Orbit is open. Close with the × button or Escape to restore the rack mix and return to the compact grid. Keyboard users can toggle drum cells with Space or Enter and adjust the sliders with the arrow keys.
+- **Acid & Bass** — Inspect the monophonic melody on a pitch-radial wheel with duration arcs (including end-of-cycle wraps), octave guides, accents, slides and rests. Select any note or rest on the wheel or note strip to inspect pitch, octave, step, duration, velocity and articulation. Edit each generator’s native controls within their real bounds (**Fill**, **Steps 4–32**, **Range**, **Decay** for Acid; **Style**, **Steps 4–32**, **Range**, **Density**, **Drive**, **Octave**, **Gate** for Bass) while preserving the active slot and seed.
+- **Solo** follows the selected lane in multi-lane rhythm modules (Drums and Euclid) while Orbit is open. Close with the × button or Escape to restore the rack mix and return focus to the trigger. Keyboard users can operate cells, note targets, selects and sliders directly.
 
 ### Exchange MIDI clips
 

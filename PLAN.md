@@ -11,26 +11,42 @@ Este archivo contiene el encargo común, la cola de trabajo, las instrucciones d
 3. Marca la fila EN CURSO. Ejecuta el encargo común, el de esa fila y el cierre. No te limites a proponer código. Si una parte requiere hardware o escucha, termina las demás tareas de la fase y registra EN ESPERA con la evidencia exacta que falta. No repitas mediciones que ya estén registradas. El chat siguiente puede continuar por otra fila independiente.
 4. Si el usuario pide todas las fases disponibles, aplica este ciclo en orden hasta agotar las fases ejecutables. No infieras autorización para publicar por leer este plan. Si pide commit y push, incluye el relevo, verifica la rama y comprueba el despliegue según el README.
 
-| ID | Encargo | Requiere | Estado |
-|---|---|---|---|
-| 01 | Orbit Core · Drums y Euclid | — | CERRADA |
-| 02 | Validación de WASM y decisiones de audio | 01 | PENDIENTE |
-| 03 | Orbit Melody · Acid y Bass | 01 | PENDIENTE |
-| 04 | DSP Core Rust | 02 y decisión favorable para ampliar DSP | PENDIENTE |
-| 05 | Acid Engine 2.0 | 04 | PENDIENTE |
-| 06 | Bass Engine 2.0 | 04 | PENDIENTE |
-| 07 | Orbit Melody · Synth y Arp | 03 | PENDIENTE |
-| 08 | Synth Engine 2.0 | 04 | PENDIENTE |
-| 09 | Drums Engine 2.0 | 04 | PENDIENTE |
-| 10 | Orbit Resonator y Drone | 01 | PENDIENTE |
-| 11 | Orbit Harmony · Chords | 01 | PENDIENTE |
-| 12 | Orbit Modulation y Automation · Mod y CC | 01 | PENDIENTE |
-| 13 | Procesamiento máster | 04 | PENDIENTE |
-| 14 | Orbit Piano | 03, 11 | PENDIENTE |
-| 15 | Orbit Rack | 03, 07, 10, 11, 12, 14 | PENDIENTE |
-| 16 | Studio Quality y exportación | 02–15 resueltas | PENDIENTE |
+| ID | Encargo | Requiere | Estado | Modelo recomendado | Razonamiento |
+|---|---|---|---|---|---|
+| 01 | Orbit Core · Drums y Euclid | — | CERRADA | — | — |
+| 02 | Validación de WASM y decisiones de audio | 01 | EN ESPERA | GPT-6.2 Sol | Medium |
+| 03 | Orbit Melody · Acid y Bass | 01 | PENDIENTE | GPT-6.3 Astra | High |
+| 04 | DSP Core Rust | 02 y decisión favorable para ampliar DSP | PENDIENTE | GPT-6.3 Astra | XHigh |
+| 05 | Acid Engine 2.0 | 04 | PENDIENTE | GPT-6.3 Astra | High |
+| 06 | Bass Engine 2.0 | 04 | PENDIENTE | GPT-6.3 Astra | High |
+| 07 | Orbit Melody · Synth y Arp | 03 | PENDIENTE | GPT-6.2 Sol | High |
+| 08 | Synth Engine 2.0 | 04 | PENDIENTE | GPT-6.3 Astra | High |
+| 09 | Drums Engine 2.0 | 04 | PENDIENTE | GPT-6.3 Astra | High |
+| 10 | Orbit Resonator y Drone | 01 | PENDIENTE | GPT-6.2 Sol | High |
+| 11 | Orbit Harmony · Chords | 01 | PENDIENTE | GPT-6.2 Sol | High |
+| 12 | Orbit Modulation y Automation · Mod y CC | 01 | PENDIENTE | GPT-6.3 Astra | High |
+| 13 | Procesamiento máster | 04 | PENDIENTE | GPT-6.3 Astra | XHigh |
+| 14 | Orbit Piano | 03, 11 | PENDIENTE | GPT-6.3 Astra | High |
+| 15 | Orbit Rack | 03, 07, 10, 11, 12, 14 | PENDIENTE | GPT-6.3 Astra | High |
+| 16 | Studio Quality y exportación | 02–15 resueltas | PENDIENTE | GPT-6.3 Astra | XHigh |
 
 El orden expresa prioridad. Las dependencias separan edición y sonido. Una decisión técnica negativa en 02 puede cerrar la validación con evidencia, pero no autoriza las ampliaciones bloqueadas. Registra qué se descarta, qué debe corregirse y cuándo reevaluarlo. Ajusta la cola si se acuerda un cambio de alcance y conserva su justificación.
+
+### Selección de modelo
+
+El usuario elige el modelo al abrir el chat. Las recomendaciones son orientativas. Si la opción indicada no está disponible, trabaja con el modelo activo sin detener la fase. Para mantener una única configuración en todo el proyecto, se recomienda **GPT-6.3 Astra · Medium**.
+
+Para chats dedicados exclusivamente a tareas auxiliares, usa estas referencias. Si la tarea forma parte de una fase, conserva la configuración de esa fase.
+
+| Tarea independiente | Modelo recomendado | Razonamiento |
+|---|---|---|
+| Documentación | GPT-6 Luna | Medium |
+| Commit y push | GPT-6 Luna | Low |
+| Ejecución de pruebas | GPT-6.2 Sol | Low |
+| Revisión visual y responsive | GPT-6.1 Terra | Medium |
+| Corrección de errores habituales | GPT-6.2 Sol | Medium |
+| Auditoría de arquitectura | GPT-6.3 Astra | High |
+| Investigación de problemas DSP | GPT-6.3 Astra | XHigh |
 
 ## 2. Encargo común que forma parte de cada fase
 
@@ -122,15 +138,24 @@ Revisa todos los cambios aprobados, decisiones descartadas, incidencias abiertas
 - Audio: añade pruebas del kernel, rutas de error, renders y rendimiento. Ejecuta `npm run wasm:verify` cuando corresponda y comprueba directo y offline a 44,1 y 48 kHz. Para cambios compartidos ejecuta además la suite E2E completa. No actualices snapshots o umbrales solo para hacer pasar las pruebas.
 - Si Playwright aborta antes de ejecutar aserciones, identifica el error. Si Codex permite aprobación puntual, solicítala para el comando concreto. Si el entorno la bloquea, deja el comando de Terminal desde la raíz y completa las demás comprobaciones. Distingue fallos reales de bloqueos del entorno. Contrasta los resultados comunicados con el informe disponible. No uses un resultado viejo como evidencia de código nuevo.
 - Actualiza la fila de la fase, el README si cambia el uso y la documentación técnica en `.agents/docs/` cuando sea escribible. Si está protegida, usa un documento versionado junto al código y enlázalo aquí. Registra las decisiones que cambien contratos. Revisa cambios ajenos al terminar. No uses `git add .` ni descartes modificaciones de terceros.
-- Añade una entrada al registro inferior. Si queda trabajo automático viable dentro de la fase, ejecútalo antes de cerrar. Resume al usuario resultados, limitaciones, archivos y siguiente ID elegible. No es necesario redactar otro prompt.
+- Añade una entrada al registro inferior. Si queda trabajo automático viable dentro de la fase, ejecútalo antes de cerrar. Resume al usuario los resultados, las limitaciones y los archivos modificados.
+- Recalcula la siguiente fase elegible según la sección 1 después de actualizar la cola. Anota en el relevo y al final de la respuesta **Próximo chat · Fase NN · Encargo · Modelo · Razonamiento**, usando los valores de la fila elegida. Si no queda ninguna fase ejecutable, indica el bloqueo concreto o el cierre del plan. No hace falta redactar otro prompt.
 
 ## 5. Registro de relevo
 
-Formato para cada entrada: fecha · ID · estado · referencia de código o commit de partida · cambios y decisiones · pruebas con resultados · pendientes externos y comando para reanudar · siguiente fase elegible. Usa el historial Git para obtener el SHA del propio cierre, sin inventarlo antes de crear el commit.
+Formato para cada entrada: fecha · ID · estado · referencia de código o commit de partida · cambios y decisiones · pruebas con resultados · pendientes externos y comando para reanudar · siguiente fase elegible con modelo y razonamiento. Usa el historial Git para obtener el SHA del propio cierre, sin inventarlo antes de crear el commit.
 
 ### 2026-12-28 · 01 · CERRADA
 
 - Base `4fd9a0a` → [Orbit Core a0c58c3](https://github.com/cocreating/sequens-R/commit/a0c58c38c89b46c7d8d9094f0591e1a8b64187d5). Drums y Euclid comparten editor y registro. Sin cambios en DSP, scheduler, esquemas ni dependencias. [Contrato y evidencia](src/lib/orbit/README.md).
 - 230 pruebas unitarias y 6 E2E Orbit aprobadas. Chrome desde el Terminal local resolvió el bloqueo SIGABRT del sandbox. Svelte sin diagnósticos, build correcto, 147,31 KiB gzip. Comparación visual a 320, 375 y 1440 px. Queda la prueba táctil de Orbit en móvil físico, independiente del protocolo de audio C10.
 - Los encargos de 02–16 se han actualizado a partir del orden acordado y el código publicado. Cambios principales: separar la validación física de las tareas de edición, no duplicar los cuatro kernels, exigir operaciones específicas de notas y automatización, y limitar MIDI a codecs compatibles.
-- Al iniciar el siguiente chat, comprueba primero si ya hay informes A1–A4 y B de la hoja de aceptación. **Ejecuta 02** si sigue pendiente. Si queda EN ESPERA por mediciones físicas, continúa en el siguiente chat con 03.
+- Al iniciar el siguiente chat, comprueba primero si ya hay informes A1–A4 y B de la hoja de aceptación. Si 02 queda EN ESPERA por mediciones físicas, la siguiente opción independiente es 03 (GPT-6.3 Astra · High).
+- **Próximo chat · Fase 02 · Validación de WASM y decisiones de audio · GPT-6.2 Sol · Medium**
+
+### 2026-12-28 · 02 · EN ESPERA
+
+- Base `9163716`. Auditoría completa de los cuatro kernels WASM publicados (`acid-kernel`, `tape-delay`, `hall-reverb`, `resonator`), flags, carga, fallback, paridad directo/offline y diagnósticos C10. Informe versionado creado en [wasm-validation-report.md](.agents/docs/wasm-validation-report.md). Sin cambios en defaults ni en código de audio; AD-021 a AD-023 siguen vigentes y las fases de ampliación DSP (`04`+) permanecen bloqueadas. Se conservaron los cambios locales preexistentes en `PLAN.md` (columnas de modelo y razonamiento).
+- Pruebas automatizadas en macOS 26.7.3 (`arm64`, Apple M3 Pro, Node `v26.12.1`, Rust `1.97.0`, Chrome `159.0.8154.113`): `npm run check` (0 errores/advertencias), `npm test` (28 archivos, 230 pruebas aprobadas), `npm run build` (35 entradas PWA), `npm run check:bundle` (147,31 KiB / 200 KiB gzip), `npm run wasm:verify` (4/4 `.wasm` bit-idénticos con `--locked`), `npm run test:e2e -- tests/e2e/wasm-engine.spec.ts tests/e2e/audio-effects.spec.ts tests/e2e/resonator-audio.spec.ts tests/e2e/resonator.spec.ts tests/e2e/isolation.spec.ts` (13/13 aprobadas; los 8 presets de Resonator entre −17,96 y −18,04 LUFS-I, ≤ −3,70 dBTP, DC ≤ −119 dBFS; worklet Acid 100 % idéntico a 44,1 kHz y 92,3 % a 48 kHz por la esquina AD-021). Microbenchmarks (distintos de carga de audio real): Node `0,67×`/`0,87×`; Chrome 159 `1,39×` (1×) y `1,97×` (2×) con huella común `df307b5d`.
+- Pendientes externos para cerrar 02 (no repetir las pruebas automáticas): en Android físico de referencia sobre producción (`sequens-r.vercel.app`), confirmar `WebAssembly modules: All loaded` tras Play, ejecutar pasadas C10 de 10 min A1–A4 con 16 módulos a 140 BPM (media ≤ 0,5, pico ≤ 0,8, 0 underruns, 0 XRuns) y recoger escucha B1–B7 más los 8 presets de Resonator según [wasm-acceptance-sheet.md](.agents/docs/wasm-acceptance-sheet.md). Para reanudar 02, pegar los 4 informes C10 y las notas B1–B7/Resonator en un chat e indicar «Reanuda la fase 02 de PLAN.md con esta evidencia».
+- **Próximo chat · Fase 03 · Orbit Melody · Acid y Bass · GPT-6.3 Astra · High**

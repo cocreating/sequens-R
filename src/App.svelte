@@ -50,6 +50,7 @@
     type RackState,
   } from './lib/state/rack';
   import { RackHistory } from './lib/state/history';
+  import { orbitAdapter } from './lib/orbit/adapters';
   import OrbitEditor from './lib/ui/OrbitEditor.svelte';
   import ModulePlate from './lib/ui/ModulePlate.svelte';
   import MixerPanel from './lib/ui/MixerPanel.svelte';
@@ -122,6 +123,7 @@
   let orbitFiles = $state.raw<File[]>([]);
   let orbitId = $state<string | null>(null);
   let orbitModule = $derived(orbitId === null ? undefined : rack.modules.find(candidate => candidate.id === orbitId));
+  let adapter = $derived(orbitModule && orbitAdapter(orbitModule.type));
   let lanePreview: { id: string; lane: number } | undefined;
   let exportBars = $state(4);
   let exportingAudio = $state(false);
@@ -1307,11 +1309,13 @@
   <button type="button" class="back-to-top icon-only" aria-label="Scroll to top" onclick={scrollToTop}><Icon name="arrow-up" /></button>
 {/if}
 
-{#if orbitModule}
+{#if orbitModule && adapter}
   {@const id = orbitModule.id}
   <OrbitEditor
     bind:files={orbitFiles}
+    {adapter}
     module={orbitModule}
+    rackModules={rack.modules}
     musicalKey={rack.key}
     {playing}
     bpm={rack.bpm}
@@ -1327,7 +1331,6 @@
     onparam={(key, value) => setParam(id, key, value)}
     oncommit={endCoalescing}
     onedit={(params, group) => updateModule(id, current => setModuleParams(current, params), group ? `param:${id}:${group}` : null)}
-    onstep={(lane, step) => toggleStep(id, lane, step)}
     onsolo={(lane) => previewLane(lane === null ? undefined : { id, lane })}
     onclose={() => { orbitId = null; }}
   />

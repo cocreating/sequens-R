@@ -4,7 +4,7 @@
   import { modulePattern, type RackModule } from '../state/rack';
   import type { MusicalKey } from '../core/pattern';
   import type { NumericParams } from '../generators';
-  import { moveHit, orbitTracks, rotateLane, wrap } from './orbit';
+  import { currentStep, type OrbitAdapter } from '../orbit/core';
   import OrbitMidi from './OrbitMidi.svelte';
   import OrbitWheel from './OrbitWheel.svelte';
   import Icon from './Icon.svelte';
@@ -27,13 +27,14 @@
     onparam: (key: string, value: number) => void;
     oncommit: () => void;
     onedit: (params: NumericParams, group?: string) => void;
-    onstep: (lane: number, step: number) => void;
+    adapter: OrbitAdapter;
+    rackModules: readonly RackModule[];
     onsolo: (lane: number | null) => void;
     onclose: () => void;
   }
 
   let { files = $bindable(), module, musicalKey, playing, bpm, error, canUndo, canRedo, position, onplay, onstop, ontempo,
-    onundo, onredo, onparam, oncommit, onedit, onstep, onsolo, onclose }: Props = $props();
+    onundo, onredo, onparam, oncommit, onedit, adapter, rackModules, onsolo, onclose }: Props = $props();
 
   let dialog: HTMLDialogElement;
   let active = $state(0);
@@ -41,21 +42,14 @@
   let beat = $state<number | null>(null);
   // A gesture previews one candidate locally and commits once on pointer-up.
   let pending = $state.raw<NumericParams | null>(null);
-  let drums = $derived(module.type === 'drums');
-  let original = $derived(modulePattern(module, musicalKey));
+  let original = $derived(modulePattern(module, musicalKey, rackModules));
   let params = $derived(pending ?? module.params);
-  let pattern = $derived(pending ? modulePattern({ ...module, params }, musicalKey) : original);
-  let tracks = $derived(orbitTracks(pattern, drums, params.swing ?? 0));
+  let pattern = $derived(pending ? modulePattern({ ...module, params }, musicalKey, rackModules) : original);
+  let tracks = $derived(adapter.tracks(pattern, params));
   let track = $derived(tracks[active]!);
   let stepPosition = $derived(beat === null ? null : beat * pattern.stepsPerBeat);
   let wheelPosition = $derived(stepPosition !== null && prefersReducedMotion.current ? Math.floor(stepPosition) : stepPosition);
-  let controls = $derived(drums ? [
-    { key: 'swing', label: 'Global swing', min: 0, max: 75 }
-  ] : [
-    { key: 'steps' + (active + 1), label: 'Steps', min: 2, max: 16 },
-    { key: 'hits' + (active + 1), label: 'Hits', min: 0, max: track.length },
-    { key: 'rotation' + (active + 1), label: 'Rotation', min: 0, max: track.length - 1 },
-  ]);
+  let controls = $derived(adapter.controls(params, active, track));
 
   onMount(() => {
     dialog.showModal();
@@ -86,40 +80,18 @@
 
   function toggle(lane: number, step: number) {
     select(lane);
-    onstep(lane, step);
+    if (adapter.toggle) onedit(adapter.toggle(module, original, lane, step));
   }
 
   function preview(lane: number, shift: number, source: number | null) {
-    if (shift === 0) pending = null;
-    else if (source === null) pending = rotateLane(module, original, lane, shift);
-    else pending = moveHit(module, original, lane, source, source + shift);
+    pending = shift === 0 ? null : source === null
+      ? adapter.rotate?.(module, original, lane, shift) ?? null
+      : adapter.move?.(module, original, lane, source, source + shift) ?? null;
   }
 
   function finish(commit: boolean) {
     if (commit && pending && pending !== module.params) onedit(pending);
     pending = null;
-  }
-
-  function change(key: string, value: number) {
-    if (!drums && key === 'steps' + (active + 1)) {
-      const hits = 'hits' + (active + 1);
-      const rotation = 'rotation' + (active + 1);
-      onedit({
-        ...params, [key]: value,
-        [hits]: Math.min(params[hits]!, value),
-        [rotation]: params[rotation]! % value,
-      }, key);
-    } else {
-      onparam(key, value);
-    }
-  }
-
-  function currentStep(lane: number) {
-    if (stepPosition === null) return -1;
-    const cycle = tracks[lane]!;
-    const step = wrap(stepPosition, cycle.length);
-    const index = Math.floor(step);
-    return step < cycle.steps[index]!.phase * cycle.length ? wrap(index - 1, cycle.length) : index;
   }
 </script>
 
@@ -146,36 +118,38 @@
   {#if error}<p role="alert">{error}</p>{/if}
   <div class="editor" style:--active={'var(--lane' + active + ')'}>
     <section class="clock" aria-label="Orbit sequencer">
-      <OrbitWheel {tracks} {drums} {active} {solo} position={wheelPosition}
+      <OrbitWheel stepsPerBeat={pattern.stepsPerBeat} {tracks} {adapter} {active} {solo} position={wheelPosition}
         onselect={select} ontoggle={toggle} onpreview={preview} onfinish={finish} />
-      <p>{drums ? 'Tap the outer ring to edit · Drag a hit to move it or the inside to rotate' : 'Drag a ring to rotate it · Each ring loops independently'}</p>
+      <p>{adapter.hint}</p>
     </section>
     <section class="bank" aria-label="Orbit steps">
       <div class="summary">
-        <h3>{drums ? 'Drums' : 'Euclid'}</h3>
-        <span class="code">{drums ? '8 lanes' : '3 cycles'}</span>
-        {#if drums}
+        <h3>{adapter.title}</h3>
+        <span class="code">{adapter.summary}</span>
+        {#if adapter.lengths}
           <div class="size" role="group" aria-label="Pattern length">
-            {#each [16, 32] as count (count)}
+            {#each adapter.lengths as count (count)}
               <button type="button" aria-pressed={params.steps === count} onclick={() => { onparam('steps', count); oncommit(); }}>{count}</button>
             {/each}
           </div>
         {/if}
       </div>
-      <OrbitMidi bind:files {module} {musicalKey} {bpm} {onedit} />
-      <div class="rows" class:euclid={!drums} class:long={drums && pattern.lengthSteps === 32}>
+      {#if adapter.midi}
+        <OrbitMidi capabilities={adapter.midi} bind:files {module} {musicalKey} {bpm} {onedit} />
+      {/if}
+      <div class="rows" class:cycles={adapter.selection === 'nearest'} class:long={pattern.lengthSteps === 32}>
         {#each tracks as row, lane (lane)}
-          {@const current = currentStep(lane)}
+          {@const current = currentStep(row, stepPosition)}
           <div class="lane" class:selected={active === lane} class:quiet={solo && active !== lane} style:--voice={'var(--lane' + lane + ')'}>
             <button type="button" class="name" aria-pressed={active === lane} onclick={() => select(lane)}>
               <i></i>{row.name}
-              {#if !drums}<span class="code">{row.hits.length} / {row.length} · Rot {(params['rotation' + (lane + 1)] ?? 0) % row.length}</span>{/if}
+              {#if row.detail}<span class="code">{row.detail}</span>{/if}
             </button>
             <div class="steps" role="group" aria-label={row.name + ' steps'}>
               {#each row.steps as cell, index (index)}
                 {@const now = current === index}
-                {#if drums}
-                  <button type="button" class="pad" class:hit={cell.active} class:now class:accent={index % 4 === 0}
+                {#if adapter.toggle}
+                  <button type="button" class="pad" class:hit={cell.active} class:now class:accent={index % pattern.stepsPerBeat === 0}
                     aria-label={row.name + ', step ' + (index + 1)} aria-pressed={cell.active}
                     aria-current={now ? 'step' : undefined} onclick={() => toggle(lane, index)}>
                     <span>{index + 1}</span>
@@ -190,22 +164,29 @@
       </div>
       <div class="tools">
         <strong>{track.name}</strong>
-        <span class="code">{track.hits.length} hits</span>
-        <button type="button" aria-pressed={solo} aria-label={'Solo ' + track.name}
-          onclick={() => { solo = !solo; onsolo(solo ? active : null); }}>Solo</button>
-        {#each [-1, 1] as direction (direction)}
-          <button type="button" aria-label={direction === -1 ? 'Rotate left' : 'Rotate right'}
-            onclick={() => onedit(rotateLane(module, original, active, direction))}>{direction === -1 ? '←' : '→'}</button>
-        {/each}
+        <span class="code">{track.events.length} hits</span>
+        {#if adapter.solo}
+          <button type="button" aria-pressed={solo} aria-label={'Solo ' + track.name}
+            onclick={() => { solo = !solo; onsolo(solo ? active : null); }}>Solo</button>
+        {/if}
+        {#if adapter.rotate}
+          {@const rotate = adapter.rotate}
+          {#each [-1, 1] as direction (direction)}
+            <button type="button" aria-label={direction === -1 ? 'Rotate left' : 'Rotate right'}
+              onclick={() => onedit(rotate(module, original, active, direction))}>{direction === -1 ? '←' : '→'}</button>
+          {/each}
+        {/if}
       </div>
       <div class="params">
         {#each controls as control (control.key)}
-          {@const raw = params[control.key] ?? 0}
-          {@const value = control.key.startsWith('rotation') ? raw % track.length : Math.min(raw, control.max)}
           <label>
-            <span class="code">{control.label} <output>{value}{drums ? '%' : ''}</output></span>
-            <input type="range" min={control.min} max={control.max} step="1" {value} aria-label={control.label}
-              oninput={(event) => change(control.key, event.currentTarget.valueAsNumber)} onchange={oncommit} />
+            <span class="code">{control.label} <output>{control.value}{control.unit ?? ''}</output></span>
+            <input type="range" min={control.min} max={control.max} step={control.step ?? 1} value={control.value} aria-label={control.label}
+              oninput={(event) => {
+                const value = event.currentTarget.valueAsNumber;
+                if (control.change) onedit(control.change(value), control.key);
+                else onparam(control.key, value);
+              }} onchange={oncommit} />
           </label>
         {/each}
       </div>
@@ -279,7 +260,7 @@
   i { width: 6px; height: 6px; background: var(--voice); border-radius: 50%; flex-shrink: 0; }
   .selected i { border-radius: 1px; rotate: 45deg; box-shadow: 0 0 7px var(--voice); }
   .steps { display: grid; grid-template-columns: repeat(8, minmax(0, 1fr)); gap: 3px; grid-column: 1 / -1; opacity: var(--voice-alpha, 1); }
-  .rows:not(.euclid) .steps { order: 1; margin-top: 5px; }
+  .rows:not(.cycles) .steps { order: 1; margin-top: 5px; }
   .pad {
     position: relative; display: grid; place-items: center; min-width: 0; padding: 0; border: 0;
     border-radius: var(--radius-pad); background: var(--n-520); color: var(--text-body);
@@ -290,13 +271,13 @@
   .pad.now { box-shadow: inset 0 0 0 2px var(--text); }
   .pad.now::before { content: ''; position: absolute; inset: auto 20% 3px; height: 2px; background: currentColor; }
   .pad.hit.now { background: color-mix(in srgb, var(--voice) 45%, var(--text-hi)); }
-  .euclid { grid-template-columns: minmax(0, 1fr); gap: 9px; }
-  .euclid .lane { position: relative; display: grid; padding: 4px 10px 12px; background: var(--n-750); border-radius: 7px; }
-  .euclid .selected { background: color-mix(in srgb, var(--voice) 9%, var(--n-750)); box-shadow: inset 3px 0 var(--voice); }
-  .euclid .name::after { content: ''; position: absolute; inset: 0; z-index: 1; }
-  .euclid .steps { grid-template-columns: repeat(16, minmax(0, 1fr)); }
-  .euclid .pad { height: 17px; }
-  .euclid .name { background: transparent; border: none; box-shadow: none; justify-content: flex-start; font-size: 1.08rem; }
+  .cycles { grid-template-columns: minmax(0, 1fr); gap: 9px; }
+  .cycles .lane { position: relative; display: grid; padding: 4px 10px 12px; background: var(--n-750); border-radius: 7px; }
+  .cycles .selected { background: color-mix(in srgb, var(--voice) 9%, var(--n-750)); box-shadow: inset 3px 0 var(--voice); }
+  .cycles .name::after { content: ''; position: absolute; inset: 0; z-index: 1; }
+  .cycles .steps { grid-template-columns: repeat(16, minmax(0, 1fr)); }
+  .cycles .pad { height: 17px; }
+  .cycles .name { background: transparent; border: none; box-shadow: none; justify-content: flex-start; font-size: 1.08rem; }
   .name .code { margin-left: auto; }
   .tools { border-top: 1px solid var(--n-460); padding-top: 12px; }
   .tools strong { color: var(--active); font-size: 1.18rem; white-space: nowrap; }
@@ -309,7 +290,7 @@
   .params input { display: block; width: 100%; min-width: 0; margin: 0; padding: 0; accent-color: var(--active); background: transparent; }
   [role=alert] { padding: 10px; color: var(--danger); }
   @container (max-width: 719px) {
-    .rows:not(.euclid) .lane:not(.selected) .steps { display: none; }
+    .rows:not(.cycles) .lane:not(.selected) .steps { display: none; }
     .history { margin-left: auto; }
     .clock { padding-block: 4px 10px; }
     .clock :global(.wheel) { max-width: min(22rem, 43dvh); }
@@ -336,17 +317,17 @@
     .editor { display: grid; grid-template-columns: minmax(0, .94fr) minmax(0, 1.16fr); }
     .clock { border: 0; border-right: 1px solid var(--n-460); }
     .bank { gap: 18px; }
-    .rows:not(.euclid) { display: grid; grid-template-columns: minmax(0, 1fr); gap: 2px; }
-    .rows:not(.euclid) .lane { display: grid; grid-template-columns: 19% minmax(0, 1fr); gap: 4px; padding: 3px; border-radius: 5px; }
-    .rows:not(.euclid) .selected { background: color-mix(in srgb, var(--voice) 9%, transparent); }
-    .rows:not(.euclid) .name { min-height: 0; padding: 0; border: 0; box-shadow: none; background: transparent; justify-content: flex-start; }
-    .rows:not(.euclid) .lane .steps { display: grid; grid-column: 2; grid-template-columns: repeat(16, minmax(0, 1fr)); margin: 0; }
+    .rows:not(.cycles) { display: grid; grid-template-columns: minmax(0, 1fr); gap: 2px; }
+    .rows:not(.cycles) .lane { display: grid; grid-template-columns: 19% minmax(0, 1fr); gap: 4px; padding: 3px; border-radius: 5px; }
+    .rows:not(.cycles) .selected { background: color-mix(in srgb, var(--voice) 9%, transparent); }
+    .rows:not(.cycles) .name { min-height: 0; padding: 0; border: 0; box-shadow: none; background: transparent; justify-content: flex-start; }
+    .rows:not(.cycles) .lane .steps { display: grid; grid-column: 2; grid-template-columns: repeat(16, minmax(0, 1fr)); margin: 0; }
     .pad:nth-child(4n+5) { margin-left: 2px; }
     .pad span { display: none; }
     .pad.hit::after { content: ''; width: 4px; height: 4px; background: var(--n-800); opacity: .55; border-radius: 50%; }
     .name { font-size: clamp(.9rem, 1.7cqw, 1.12rem); }
     .selected button.pad.hit { box-shadow: 0 0 10px color-mix(in srgb, var(--voice) 25%, transparent); }
-    .euclid .lane { padding: 5px 16px 16px; }
+    .cycles .lane { padding: 5px 16px 16px; }
   }
   @media (pointer:fine) {
     @container (width >= 720px) {

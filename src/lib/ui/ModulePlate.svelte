@@ -4,7 +4,7 @@
   import { chordEventsForModule, modulePattern, pianoEditorPattern, type MutationIntensity, type RackModule } from '../state/rack';
   import { isControlModule, type MusicalKey, type NoteEvent, type Pattern } from '../core/pattern';
   import Knob from './Knob.svelte';
-  import { DRUM_LABELS } from './orbit';
+  import { DRUM_LABELS, orbitAdapter } from '../orbit/adapters';
   import StepGrid from './StepGrid.svelte';
   import type { MidiPortInfo } from '../midi/types';
   import PianoRoll from './PianoRoll.svelte';
@@ -52,7 +52,7 @@
   let pianoHarmonySources = $derived(rackModules
     .filter((candidate) => candidate.type === 'chords')
     .map((candidate) => ({ id: candidate.id, name: candidate.name, chords: chordEventsForModule(candidate, musicalKey) })));
-  let hasOrbit = $derived(module.type === 'drums' || module.type === 'euclid');
+  let hasOrbit = $derived(!!orbitAdapter(module.type));
   let schema = $derived(GENERATORS[module.type].paramSchema.filter((definition) => definition.control !== 'hidden'));
   let recordingCc = $state(false);
   let recordingStartedAt = 0;

@@ -3,19 +3,20 @@
   import type { MusicalKey } from '../core/pattern';
   import type { NumericParams } from '../generators';
   import { binaryBlob, safeFileName, saveBlob } from '../export/download';
-  import { createOrbitMidi } from '../export/smf';
+  import type { OrbitMidiCapabilities } from '../orbit/core';
   import { midiLibrary } from '../midi/library';
-  import { maxMidiBytes, type DrumMap, previewMidi, readMidi, type MidiClip } from '../midi/orbit';
+  import { maxMidiBytes, type DrumMap, readMidi, type MidiClip } from '../midi/orbit';
 
   interface Props {
     module: RackModule;
+    capabilities: OrbitMidiCapabilities;
     musicalKey: MusicalKey;
     bpm: number;
     files: File[];
     onedit: (params: NumericParams) => void;
   }
 
-  let { module, musicalKey, bpm, files = $bindable(), onedit }: Props = $props();
+  let { capabilities, module, musicalKey, bpm, files = $bindable(), onedit }: Props = $props();
 
   type Source = 'library' | 'files';
   let source = $state<Source | null>(null);
@@ -28,9 +29,9 @@
   let picker: HTMLInputElement;
   let request = 0;
 
-  let drums = $derived(module.type === 'drums');
-  let preview = $derived(clip && previewMidi(clip, module, start, drumMap));
-  let width = $derived(drums ? 2 : 1);
+  let importer = $derived(capabilities.import);
+  let preview = $derived(clip && importer?.preview(clip, module, start, drumMap));
+  let width = $derived(importer?.bars ?? 1);
 
   async function choose(kind: Source, index: number) {
     const id = ++request;
@@ -74,7 +75,8 @@
   async function save() {
     error = '';
     try {
-      const bytes = createOrbitMidi(module, musicalKey, bpm);
+      if (!capabilities.export) return;
+      const bytes = capabilities.export(module, musicalKey, bpm);
       const name = safeFileName(module.name, module.type) + '-slot-' + (module.activeSlot + 1) + '.mid';
       await saveBlob(binaryBlob(bytes, 'audio/midi'), name, {
         description: 'MIDI rhythm', mime: 'audio/midi', extensions: ['.mid'],
@@ -95,14 +97,16 @@
       }
       input.value = '';
     }} />
-  <button type="button" onclick={() => picker.click()}>Import MIDI</button>
-  <button type="button" onclick={save}>Export MIDI</button>
-  <button type="button" aria-expanded={source === 'library'} onclick={() => toggle('library')}>MIDI Library</button>
-  {#if files.length}
-    <button type="button" aria-expanded={source === 'files'} onclick={() => toggle('files')}>Files ({files.length})</button>
+  {#if importer}<button type="button" onclick={() => picker.click()}>Import MIDI</button>{/if}
+  {#if capabilities.export}<button type="button" onclick={save}>Export MIDI</button>{/if}
+  {#if importer}
+    <button type="button" aria-expanded={source === 'library'} onclick={() => toggle('library')}>MIDI Library</button>
+    {#if files.length}
+      <button type="button" aria-expanded={source === 'files'} onclick={() => toggle('files')}>Files ({files.length})</button>
+    {/if}
   {/if}
 </div>
-{#if source}
+{#if source && importer}
   <section aria-label="MIDI preview">
     {#if source === 'library'}
       <select aria-label="Library clip" value={libraryIndex} onchange={event => choose('library', event.currentTarget.selectedIndex)}>
@@ -131,7 +135,7 @@
             <option value={first - 1}>{width === 2 && first < clip.bars ? 'Bars ' + first + '–' + (first + 1) : 'Bar ' + first}</option>
           {/each}
         </select>
-        {#if drums}
+        {#if importer.drumMap}
           <select aria-label="Drum map" bind:value={drumMap}>
             <option value="gm">General MIDI</option>
             <option value="rack">Sequens-R · 36–43</option>
@@ -139,11 +143,11 @@
           </select>
         {/if}
       </div>
-      <p role="status">{preview.count} hits · {preview.ignored} skipped{#if !drums}{' · ' + preview.moved + ' moved by Euclid'}{/if}</p>
+      <p role="status">{importer.describe(preview)}</p>
       {#if !preview.count}
-        <p>{drums ? 'Try another drum map or bar range.' : 'Choose a bar with notes.'}</p>
+        <p>{importer.empty}</p>
       {/if}
-      <p>{drums ? '16th grid · Kit dynamics' : 'Up to three voices · 16th grid'} · Rack tempo</p>
+      <p>{importer.grid} · Rack tempo</p>
       <button type="button" class="load" disabled={!preview.count} onclick={() => {
         if (preview?.count) {
           onedit(preview.params);

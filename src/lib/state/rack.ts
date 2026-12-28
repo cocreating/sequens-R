@@ -393,11 +393,14 @@ export function randomizeRack(rack: RackState): RackState {
 
 export function toggleDrumStep(module: RackModule, key: MusicalKey, lane: number, step: number): RackModule {
   if (module.type !== 'drums' || lane < 0 || lane > 7 || step < 0 || step > 31) return module;
-  const pattern = modulePattern(module, key);
+  return setModuleParams(module, toggleDrumParams(module, modulePattern(module, key), lane, step));
+}
+
+export function toggleDrumParams(module: RackModule, pattern: Pattern, lane: number, step: number): NumericParams {
   const steps = drumLaneSteps(pattern, lane);
   if (steps.has(step)) steps.delete(step);
   else steps.add(step);
-  return setModuleParams(module, drumLaneParams(module, lane, steps));
+  return drumLaneParams(module, lane, steps);
 }
 
 export function drumLaneSteps(pattern: Pattern, lane: number): Set<number> {

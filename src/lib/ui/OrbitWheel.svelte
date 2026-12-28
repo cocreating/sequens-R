@@ -1,10 +1,11 @@
 <script lang="ts">
   import { prefersReducedMotion } from 'svelte/motion';
-  import { nearestStep, wrap, type OrbitTrack } from './orbit';
+  import { nearestStep, wrap, type OrbitAdapter, type OrbitTrack } from '../orbit/core';
 
   interface Props {
     tracks: OrbitTrack[];
-    drums: boolean;
+    adapter: OrbitAdapter;
+    stepsPerBeat: number;
     active: number;
     solo: boolean;
     position: number | null;
@@ -14,13 +15,15 @@
     onfinish: (commit: boolean) => void;
   }
 
-  let { tracks, drums, active, solo, position, onselect, ontoggle, onpreview, onfinish }: Props = $props();
+  let { tracks, adapter, stepsPerBeat, active, solo, position, onselect, ontoggle, onpreview, onfinish }: Props = $props();
   const tau = 2 * Math.PI;
   let wheel: HTMLDivElement;
   let track = $derived(tracks[active]!);
   let length = $derived(track.length);
+  let outer = $derived(adapter.selection === 'outer');
+  let shared = $derived(adapter.playhead === 'shared');
   let radii = $derived(tracks.map((_, i) => {
-    if (!drums) return 190 - i * 48;
+    if (!outer) return 190 - i * Math.min(48, 132 / Math.max(1, tracks.length - 1));
     if (i === active) return 190;
     return 173 - 16 * (i < active ? i : i - 1);
   }));
@@ -54,8 +57,8 @@
     if (gesture || !event.isPrimary || event.button !== 0) return;
     const { phase, radius } = polar(event);
     if (radius < 52 || radius > 220) return;
-    const edit = drums && (radius >= 178 || event.target instanceof HTMLButtonElement);
-    const lane = drums ? active : radii.reduce((best, r, i) =>
+    const edit = !!(adapter.move || adapter.toggle) && outer && (radius >= 178 || event.target instanceof HTMLButtonElement);
+    const lane = outer ? active : radii.reduce((best, r, i) =>
       Math.abs(r - radius) < Math.abs(radii[best]! - radius) ? i : best, active);
     const ring = tracks[lane]!;
     gesture = {
@@ -73,9 +76,10 @@
     const { phase, radius } = polar(event);
     const source = drag.edit ? drag.from : null;
     let shift = Math.round((phase - drag.phase) * drag.track.length);
+    if (drag.edit ? !adapter.move : !adapter.rotate) return;
     if (drag.edit) {
       const destination = nearestStep(phase, drag.track);
-      shift = drag.track.steps[drag.from]?.active && !drag.track.steps[destination]?.active ? destination - drag.from : 0;
+      shift = destination - drag.from;
     }
     if (radius < 52) shift = 0;
     if (drag.shift === shift) return;
@@ -91,7 +95,7 @@
     gesture = null;
     if (wheel.hasPointerCapture(event.pointerId)) wheel.releasePointerCapture(event.pointerId);
     if (cancel || drag.dragged) onfinish(!cancel && drag.shift !== 0);
-    else if (drag.edit) ontoggle(drag.lane, drag.from);
+    else if (drag.edit && adapter.toggle) ontoggle(drag.lane, drag.from);
     else onselect(drag.lane);
   }
 </script>
@@ -112,7 +116,7 @@
         stroke={t % 16 === 0 ? 'var(--text)' : 'var(--text-dim)'} stroke-width={t % 16 === 0 ? 2 : 1} />
     {/each}
     {#each Array(length) as _, index (index)}
-      {@const major = drums ? index % 4 === 0 : index === 0}
+      {@const major = shared ? index % stepsPerBeat === 0 : index === 0}
       {@const label = point(index / length, 233)}
       <line transform={'rotate(' + index * 360 / length + ')'} y1="-53" y2="-204" stroke="var(--n-460)" opacity={major ? 0.9 : 0.4} />
       {#if major || length <= 16 || index % 2 === 0}
@@ -123,7 +127,7 @@
       {@const r = radii[lane]!}
       {@const phase = position === null ? null : wrap(position, row.length)}
       {@const focused = lane === active}
-      {@const points = row.hits.map(step => point(step / row.length, r))}
+      {@const points = row.events.map(event => point(event.startStep / row.length, r))}
       <g style:color={'var(--lane' + lane + ')'} opacity={focused ? 1 : solo ? 0.16 : 0.72}>
         <circle {r} fill="none" stroke={focused ? 'currentColor' : 'var(--n-460)'} opacity=".65" />
         {#if points.length > 1}
@@ -131,7 +135,7 @@
         {/if}
       {#each row.steps as cell, index (index)}
           {@const p = point(cell.phase, r)}
-          {@const size = focused ? length === 32 ? 6.5 : 8 : drums ? 4 : 6}
+          {@const size = focused ? length === 32 ? 6.5 : 8 : outer ? 4 : 6}
           {#if cell.active}
             {#if phase !== null && !prefersReducedMotion.current && (!solo || focused)}
               {@const elapsed = wrap(phase - cell.phase * row.length, row.length)}
@@ -142,7 +146,7 @@
             <circle cx={p.x} cy={p.y} r={size * 1.9} fill="currentColor" opacity={focused ? 0.17 : 0.08} />
             <circle class="dot" cx={p.x} cy={p.y} r={size} fill="currentColor" />
             {#if focused}<circle cx={p.x} cy={p.y} r="2" fill="var(--n-900)" />{/if}
-          {:else if focused || !drums}
+          {:else if focused || !outer}
             <circle cx={p.x} cy={p.y} r={focused ? 5 : 3} fill="var(--n-800)" stroke="currentColor" stroke-width="1.5" />
           {/if}
         {/each}
@@ -150,16 +154,16 @@
     {/each}
     <circle r="51" fill="var(--n-800)" stroke="var(--n-460)" />
     <text class="name" class:long={track.name.length > 8} y="-10">{track.name.toUpperCase()}</text>
-    <text class="count" y="15">{track.hits.length} / {length}</text>
-    {#each tracks.slice(0, drums ? 1 : 3) as ring, i (i)}
-      {@const radius = drums ? 190 : radii[i]!}
+    <text class="count" y="15">{track.events.length} / {length}</text>
+    {#each (shared ? tracks.slice(0, 1) : tracks) as ring, i (i)}
+      {@const radius = shared ? 190 : radii[i]!}
       <g class="hand" data-lane={i} opacity={position === null ? 0 : 1} transform={'rotate(' + ((position ?? 0) % ring.length / ring.length * 360) + ')'}>
-        <line y1={drums ? -52 : -radius + 18} y2={-radius - 14} stroke="var(--text)" stroke-width="2" />
-        <circle cy={-radius - 14} r="5" fill={drums ? 'var(--text)' : 'var(--lane' + i + ')'} />
+        <line y1={shared ? -52 : -radius + 18} y2={-radius - 14} stroke="var(--text)" stroke-width="2" />
+        <circle cy={-radius - 14} r="5" fill={shared ? 'var(--text)' : 'var(--lane' + i + ')'} />
       </g>
     {/each}
   </svg>
-  {#if drums}
+  {#if adapter.toggle && outer}
     {#each track.steps as step, index (index)}
       {@const target = point(step.phase, 38)}
       <button type="button" class="target" aria-label={track.name + ', circular step ' + (index + 1)}

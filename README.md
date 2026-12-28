@@ -38,6 +38,8 @@ The application deliberately uses Svelte 5 with Vite rather than SvelteKit. sequ
 
 ## Edit rhythms with Orbit
 
+[Orbit Core](src/lib/orbit/README.md) documents the typed adapter registry, editing and MIDI contracts, verification status and steps for adding modules. Drums and Euclid share one editor, rack history and transport. Only these two adapters are enabled. Audio synthesis stays in the existing engine.
+
 Expand **Drums** or **Euclid** in the rack and choose **Orbit** beside the pattern slots. The small grid and the expanded editor share the active slot. Press **Play** to listen, **Pause** to hold your position or **Stop** to return to the start. Tempo and Undo/Redo apply to the rack. During playback, the scheduler applies pattern edits at its next safe bar boundary.
 
 - **Drums** — Select a lane name. Tap a step in the grid or on the outer circle to add or remove a hit. Drag a hit to an empty step to move it. Drag inside the circle or use the arrows to rotate the selected lane. Choose 16 or 32 steps. **Global swing** shifts alternating steps across all eight lanes. On narrow screens the grid shows the selected lane.

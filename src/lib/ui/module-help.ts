@@ -100,7 +100,7 @@ const CONTROL_HELP: Readonly<Record<string, ModuleHelpInfo>> = {
   },
   orbit: {
     title: 'Orbit editor',
-    body: 'Open the circular editor for this pattern. Edit drum hits, rotate Euclidean rings, or inspect and shape Acid and Bass melodies during playback. Close with Escape to return to the rack.',
+    body: 'Open the circular editor for this pattern. Edit drum hits, rotate Euclidean rings, or inspect and shape Acid, Bass, Synth, and Arp melodies during playback. Close with Escape to return to the rack.',
   },
   'step-grid': {
     title: 'Pattern steps',

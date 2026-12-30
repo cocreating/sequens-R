@@ -213,13 +213,13 @@
       {@const major = shared ? index % stepsPerBeat === 0 : index === 0}
       {@const label = point(index / length, 233)}
       <line transform={'rotate(' + index * 360 / length + ')'} y1="-53" y2="-204" stroke="var(--n-460)" opacity={major ? 0.9 : 0.4} />
-      {#if major || length <= 16 || index % 2 === 0}
+      {#if major || length <= 16 || (length <= 32 && index % 2 === 0)}
         <text class:major x={label.x} y={label.y}>{String(index + 1).padStart(2, '0')}</text>
       {/if}
     {/each}
     {#if melody}
       {@const phase = position === null ? null : wrap(position, melody.length)}
-      {@const dense = melody.length > 24}
+      {@const dense = melody.length > 24 || melody.notes.length > 24}
       <g class="melody-layer" style:color="var(--active)">
         <circle r={MELODY_R_MIN} fill="none" stroke="var(--n-460)" opacity=".45" />
         <circle r={(MELODY_R_MIN + MELODY_R_MAX) / 2} fill="none" stroke="var(--n-460)" stroke-dasharray="3 5" opacity=".32" />
@@ -346,7 +346,7 @@
       <button type="button" class="target melody-target" aria-label={noteAriaLabel(note)}
         aria-pressed={selectedNote === note.index}
         style:left={50 + target.x + '%'} style:top={50 + target.y + '%'}
-        style:width={length > 24 ? '6.5%' : '9%'}
+        style:width={length > 24 || melody.notes.length > 24 ? '6.5%' : '9%'}
         onclick={() => onselectnote(note.index, note.stepIndex)}></button>
     {/each}
   {:else if adapter.toggle && outer}

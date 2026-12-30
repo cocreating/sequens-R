@@ -69,7 +69,7 @@
   let original = $derived(modulePattern(module, musicalKey, rackModules));
   let params = $derived(pending ?? module.params);
   let pattern = $derived(pending ? modulePattern({ ...module, params }, musicalKey, rackModules) : original);
-  let tracks = $derived(adapter.tracks(pattern, params));
+  let tracks = $derived(adapter.tracks(pattern, params, { rackModules }));
   let track = $derived(tracks[active]!);
   let melody = $derived(track.melody ?? null);
   let stepPosition = $derived(beat === null ? null : beat * pattern.stepsPerBeat);
@@ -266,6 +266,7 @@
         <div class="melody-bank" style:--voice="var(--active)">
           <div class="melody-header">
             <span class="melody-title"><i></i>{track.name}</span>
+            {#if track.context}<span class="badge context-badge">{track.context}</span>{/if}
             {#if track.detail}<span class="code">{track.detail}</span>{/if}
           </div>
           <div class="melody-strip" role="group" aria-label={track.name + ' notes'}>

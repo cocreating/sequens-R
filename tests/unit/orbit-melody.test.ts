@@ -1,8 +1,10 @@
 import { describe, expect, it } from 'vitest';
 import type { MusicalKey, Pattern } from '../../src/lib/core/pattern';
 import { acidParamSchema } from '../../src/lib/generators/acid';
+import { arpParamSchema } from '../../src/lib/generators/arp';
 import { bassParamSchema } from '../../src/lib/generators/bass';
-import { acid, bass } from '../../src/lib/orbit/adapters';
+import { synthParamSchema } from '../../src/lib/generators/synth';
+import { acid, arp, bass, synth } from '../../src/lib/orbit/adapters';
 import {
   activeMelodyNoteIndex,
   formatDurationSteps,
@@ -12,10 +14,12 @@ import {
   projectMelody,
 } from '../../src/lib/orbit/melody';
 import {
+  applyScene,
   createModule,
   createRackState,
   modulePattern,
   setModuleParams,
+  setModuleSeed,
   setModuleSlot,
   toEngineSnapshot,
 } from '../../src/lib/state/rack';
@@ -219,5 +223,152 @@ describe('Orbit Melody adapters · Acid and Bass', () => {
     } finally {
       setAcidKernelPreference(originalPreference);
     }
+  });
+});
+
+describe('Orbit Melody adapters · Synth and Arp', () => {
+  it('exposes real generator bounds and options directly from synthParamSchema and arpParamSchema', () => {
+    const synthMod = createModule('synth', 201);
+    const synthTrack = synth.tracks(modulePattern(synthMod, C_MINOR), synthMod.params)[0]!;
+    const synthControls = synth.controls(synthMod.params, 0, synthTrack);
+    expect(synthControls.map(c => [c.key, c.min, c.max, c.step, c.unit, c.options])).toEqual(
+      synthParamSchema.map(d => [d.key, d.min, d.max, d.step, d.unit, d.options]),
+    );
+
+    const arpMod = createModule('arp', 202);
+    const arpTrack = arp.tracks(modulePattern(arpMod, C_MINOR, [arpMod]), arpMod.params, { rackModules: [arpMod] })[0]!;
+    const arpControls = arp.controls(arpMod.params, 0, arpTrack);
+    expect(arpControls.map(c => [c.key, c.min, c.max, c.step, c.unit, c.options])).toEqual(
+      arpParamSchema.map(d => [d.key, d.min, d.max, d.step, d.unit, d.options]),
+    );
+  });
+
+  it('projects Synth contour, range, duration, 8–64 step extremes, density=0 cadence, key changes and slot isolation', () => {
+    for (const steps of [8, 16, 32, 64]) {
+      const mod = createModule('synth', 5150, { style: 3, steps, range: 3, gate: 85, density: 70 });
+      const pat = modulePattern(mod, C_MINOR);
+      const track = synth.tracks(pat, mod.params)[0]!;
+      expect(track.length).toBe(steps);
+      expect(track.steps).toHaveLength(steps);
+      expect(track.detail).toContain('Answer');
+      expect(track.detail).toContain('3 oct');
+      expect(track.detail).toContain(`${steps} steps`);
+      expect(track.detail).toContain('Gate 85%');
+      expect(track.melody!.notes.length).toBeGreaterThan(0);
+      for (const note of track.melody!.notes) {
+        expect(note.durationSteps).toBeCloseTo(1.7, 6);
+        expect(note.startPhase).toBeGreaterThanOrEqual(0);
+        expect(note.startPhase).toBeLessThan(1);
+      }
+    }
+
+    // Density = 0 keeps only the tonic cadence note with finite centered pitchNorm.
+    const cadenceOnly = createModule('synth', 77, { density: 0, steps: 16, style: 0, range: 1, octave: 4 });
+    const cadenceTrack = synth.tracks(modulePattern(cadenceOnly, C_MINOR), cadenceOnly.params)[0]!;
+    expect(cadenceTrack.melody!.notes).toHaveLength(1);
+    expect(cadenceTrack.melody!.notes[0]!.pitchNorm).toBe(0.5);
+    expect(cadenceTrack.melody!.notes[0]!.accent).toBe(true);
+
+    // Key change transposes Synth deterministically; slot edits preserve seed and sibling slots.
+    const base = createModule('synth', 909, { style: 1, steps: 16 });
+    const cPitches = synth.tracks(modulePattern(base, C_MINOR), base.params)[0]!.melody!.notes.map(n => n.pitch);
+    const fsPitches = synth.tracks(modulePattern(base, FSHARP_PHRYGIAN), base.params)[0]!.melody!.notes.map(n => n.pitch);
+    expect(fsPitches).not.toEqual(cPitches);
+
+    const slot3 = setModuleSlot(base, 3);
+    const slot0Before = structuredClone(slot3.slots[0]!);
+    const edited = setModuleParams(slot3, { ...slot3.params, style: 4, steps: 32, gate: 50 });
+    expect(edited.seed).toBe(slot3.seed);
+    expect(edited.activeSlot).toBe(3);
+    expect(edited.slots[0]).toEqual(slot0Before);
+  });
+
+  it('projects Arp direction, rate resolution (1/4 through 1/32), span and gate accurately', () => {
+    const expectedCounts = [
+      { rate: 0, label: '1/4', stepSize: 4, count: 4 },
+      { rate: 1, label: '1/8', stepSize: 2, count: 8 },
+      { rate: 2, label: '1/16', stepSize: 1, count: 16 },
+      { rate: 3, label: '1/32', stepSize: 0.5, count: 32 },
+    ] as const;
+
+    for (const entry of expectedCounts) {
+      const mod = createModule('arp', 404, { direction: 2, rate: entry.rate, span: 3, gate: 50, followChords: 0, octave: 3 });
+      const pat = modulePattern(mod, C_MINOR, [mod]);
+      const track = arp.tracks(pat, mod.params, { rackModules: [mod] })[0]!;
+      expect(track.length).toBe(16);
+      expect(track.context).toBe('Key chord');
+      expect(track.detail).toContain(`Up / down · ${entry.label} · 3 oct · Gate 50%`);
+      expect(track.melody!.notes).toHaveLength(entry.count);
+      expect(track.melody!.notes[0]!.durationSteps).toBeCloseTo(entry.stepSize * 0.5, 6);
+      if (entry.rate === 3) {
+        // 1/32 preserves fractional half-step starts and active playhead resolution.
+        expect(track.melody!.notes[1]!.startStep).toBe(0.5);
+        expect(activeMelodyNoteIndex(track.melody!, 0.1)).toBe(0);
+        expect(activeMelodyNoteIndex(track.melody!, 0.6)).toBe(1);
+        expect(activeMelodyNoteIndex(track.melody!, 0.9)).toBe(-1);
+      }
+    }
+  });
+
+  it('follows real Chords context in modulePattern, reacts to origin change/removal and scenes, and never writes derived notes to the Arp slot', () => {
+    const arpFollow = createModule('arp', 1001, { direction: 0, rate: 2, span: 2, gate: 65, followChords: 1, octave: 3 });
+    const arpFixed = createModule('arp', 1002, { direction: 0, rate: 2, span: 2, gate: 65, followChords: 0, octave: 3 });
+    const chordsA = { ...createModule('chords', 2001, { length: 4, quality: 0, duration: 8, strum: 0 }), name: 'Pad Chords' };
+    const chordsB = { ...createModule('chords', 2002, { length: 4, quality: 4, duration: 4, strum: 0 }), name: 'Lead Chords' };
+
+    const slotSnapshotBefore = structuredClone(arpFollow.slots);
+
+    // 1. With no Chords in rack: fallback to key chord and report No Chords context.
+    const noChordsRack = [arpFollow, arpFixed];
+    const fallbackPattern = modulePattern(arpFollow, C_MINOR, noChordsRack);
+    const fallbackTrack = arp.tracks(fallbackPattern, arpFollow.params, { rackModules: noChordsRack })[0]!;
+    expect(fallbackTrack.context).toBe('No Chords · Key fallback');
+
+    // 2. With chordsA present: Follow Chords uses chordsA pitches and reports its name.
+    const withChordsA = [chordsA, arpFollow, arpFixed];
+    const followAPattern = modulePattern(arpFollow, C_MINOR, withChordsA);
+    const followATrack = arp.tracks(followAPattern, arpFollow.params, { rackModules: withChordsA })[0]!;
+    expect(followATrack.context).toBe('Following Pad Chords');
+    expect(followAPattern.events.map(e => e.pitch)).not.toEqual(fallbackPattern.events.map(e => e.pitch));
+
+    // Fixed Arp (followChords=0) is unaffected by chordsA.
+    const fixedWithout = modulePattern(arpFixed, C_MINOR, noChordsRack);
+    const fixedWith = modulePattern(arpFixed, C_MINOR, withChordsA);
+    expect(fixedWith).toEqual(fixedWithout);
+
+    // 3. Changing chordsA (quality/duration) updates Arp Orbit without mutating Arp's slot.
+    const mutatedChordsA = setModuleSeed(setModuleParams(chordsA, { ...chordsA.params, quality: 2, duration: 4 }), 9999);
+    const withMutatedA = [mutatedChordsA, arpFollow, arpFixed];
+    const mutatedPattern = modulePattern(arpFollow, C_MINOR, withMutatedA);
+    expect(mutatedPattern.events.map(e => e.pitch)).not.toEqual(followAPattern.events.map(e => e.pitch));
+
+    // Scene switching Chords to a slot with a different chord quality updates Arp dynamically.
+    const chordsWithSlot3 = setModuleSlot(
+      setModuleParams(setModuleSlot(chordsA, 3), { ...chordsA.params, quality: 3, duration: 4 }),
+      0,
+    );
+    const baseRack = createRackState(STARTER_RACK);
+    const sceneRack = { ...baseRack, key: C_MINOR, modules: [chordsWithSlot3, arpFollow] };
+    const afterScene = applyScene(sceneRack, { id: 'scene-1', name: 'Bridge', assignments: { [chordsWithSlot3.id]: 3 } });
+    const afterSceneArp = afterScene.modules.find(m => m.id === arpFollow.id)!;
+    const afterScenePattern = modulePattern(afterSceneArp, C_MINOR, afterScene.modules);
+    expect(afterScenePattern.events.map(e => e.pitch)).not.toEqual(followAPattern.events.map(e => e.pitch));
+
+    // 4. Origin change: deleting chordsA promotes chordsB as the Chords source.
+    const withChordsB = [chordsB, arpFollow, arpFixed];
+    const followBPattern = modulePattern(arpFollow, C_MINOR, withChordsB);
+    const followBTrack = arp.tracks(followBPattern, arpFollow.params, { rackModules: withChordsB })[0]!;
+    expect(followBTrack.context).toBe('Following Lead Chords');
+    expect(followBPattern.events.map(e => e.pitch)).not.toEqual(followAPattern.events.map(e => e.pitch));
+
+    // 5. Origin disappearance: deleting all Chords returns to exact fallback.
+    const backToFallback = modulePattern(arpFollow, C_MINOR, [arpFollow, arpFixed]);
+    expect(backToFallback).toEqual(fallbackPattern);
+
+    // 6. Arp slot was never modified and holds no derived notes.
+    expect(arpFollow.slots).toEqual(slotSnapshotBefore);
+    expect(arpFollow.slots[arpFollow.activeSlot]!.pattern).toBeNull();
+    expect(arpFollow.slots[arpFollow.activeSlot]!.handEdited).toBe(false);
+    expect(afterSceneArp.slots).toEqual(slotSnapshotBefore);
   });
 });

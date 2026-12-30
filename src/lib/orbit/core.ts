@@ -8,9 +8,14 @@ import type { OrbitMelodyProjection } from './melody';
 export type OrbitKind = 'rhythm' | 'polyrhythm' | 'melody' | 'harmony'
   | 'continuous-field' | 'modulation' | 'automation';
 
+export interface OrbitTrackContext {
+  rackModules?: readonly RackModule[];
+}
+
 export interface OrbitTrack {
   name: string;
   detail?: string;
+  context?: string;
   length: number;
   events: readonly NoteEvent[];
   steps: readonly { phase: number; active: boolean; value?: number }[];
@@ -55,7 +60,7 @@ export interface OrbitAdapter {
   solo: boolean;
   lengths?: readonly number[];
   midi?: OrbitMidiCapabilities;
-  tracks: (pattern: Pattern, params: NumericParams) => OrbitTrack[];
+  tracks: (pattern: Pattern, params: NumericParams, context?: OrbitTrackContext) => OrbitTrack[];
   controls: (params: NumericParams, lane: number, track: OrbitTrack) => OrbitControl[];
   toggle?: Edit;
   rotate?: Edit;

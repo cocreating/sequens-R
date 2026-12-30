@@ -2,13 +2,17 @@ import { readFile } from 'node:fs/promises';
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test, type Page } from '@playwright/test';
 
-async function openMelodyOrbit(page: Page, type: 'acid' | 'bass') {
+async function openMelodyOrbit(page: Page, type: 'acid' | 'bass' | 'synth' | 'arp', instanceIndex = 0) {
   const existing = page.locator('article').filter({ has: page.getByLabel(`${type} module name`) });
-  if ((await existing.count()) === 0) {
+  while ((await existing.count()) <= instanceIndex) {
+    const before = await existing.count();
     await page.getByRole('button', { name: 'Add Module', exact: true }).click();
     await page.locator(`.module-choice[data-module-type="${type}"]`).click();
+    await expect(existing).toHaveCount(before + 1);
   }
-  const article = page.locator('article').filter({ has: page.getByLabel(`${type} module name`) }).first();
+  const article = page.locator('article').filter({ has: page.getByLabel(`${type} module name`) }).nth(instanceIndex);
+  const expand = article.getByRole('button', { name: /^Expand / });
+  if (await expand.isVisible()) await expand.click();
   const trigger = article.locator('.open-orbit');
   await trigger.click();
   const dialog = page.locator('dialog.orbit');
@@ -221,10 +225,173 @@ test('Acid produces identical MIDI exports and Orbit projections across TS and W
   await page.getByLabel('WebAssembly Acid kernel').uncheck();
 });
 
+test('Synth Orbit shows contour, range and duration, handles 8–64 steps, multiple instances, undo and reload', async ({ page }) => {
+  await page.goto('/');
+  const { trigger, dialog } = await openMelodyOrbit(page, 'synth', 0);
+
+  // Only legal operations are shown and header displays contour, range and duration.
+  await expect(dialog.getByText('Import MIDI')).toHaveCount(0);
+  await expect(dialog.getByRole('button', { name: /^Solo / })).toHaveCount(0);
+  await expect(dialog.locator('.count-label')).toHaveText(/^\d+ notes?$/);
+  await expect(dialog.locator('.melody-header')).toContainText(/Motif/);
+  await expect(dialog.locator('.melody-header')).toContainText(/2 oct/);
+  await expect(dialog.locator('.melody-header')).toContainText(/16 steps/);
+  await expect(dialog.locator('.melody-header')).toContainText(/Gate 70%/);
+
+  // Verify real Synth schema controls and bounds.
+  const phrase = dialog.getByLabel('Phrase', { exact: true });
+  const steps = dialog.getByLabel('Steps', { exact: true });
+  const density = dialog.getByLabel('Density', { exact: true });
+  const range = dialog.getByLabel('Range', { exact: true });
+  const gate = dialog.getByLabel('Gate', { exact: true });
+  await expect(phrase.locator('option')).toHaveCount(6);
+  await expect(steps).toHaveAttribute('min', '8');
+  await expect(steps).toHaveAttribute('max', '64');
+  await expect(steps).toHaveAttribute('step', '8');
+  await expect(range).toHaveAttribute('min', '1');
+  await expect(range).toHaveAttribute('max', '3');
+  await expect(gate).toHaveAttribute('min', '10');
+  await expect(gate).toHaveAttribute('max', '100');
+
+  // Edit contour, range and duration; verify header and Undo/Redo.
+  await phrase.selectOption({ label: 'Orbit' });
+  await steps.fill('64');
+  await steps.dispatchEvent('change');
+  await range.fill('3');
+  await range.dispatchEvent('change');
+  await gate.fill('90');
+  await gate.dispatchEvent('change');
+  await expect(dialog.locator('.melody-header')).toContainText(/Orbit/);
+  await expect(dialog.locator('.melody-header')).toContainText(/3 oct/);
+  await expect(dialog.locator('.melody-header')).toContainText(/64 steps/);
+  await expect(dialog.locator('.melody-header')).toContainText(/Gate 90%/);
+  await expect(dialog.locator('.melody-pad')).toHaveCount(64);
+
+  // Test minimum length (8 steps) and cadence-only density=0.
+  await steps.fill('8');
+  await steps.dispatchEvent('change');
+  await expect(dialog.locator('.melody-pad')).toHaveCount(8);
+  await density.fill('0');
+  await density.dispatchEvent('change');
+  await expect(dialog.locator('.count-label')).toHaveText('1 note');
+
+  // Undo restores density and 64 steps cleanly.
+  await dialog.getByLabel('Undo', { exact: true }).click();
+  await dialog.getByLabel('Undo', { exact: true }).click();
+  await expect(dialog.locator('.melody-pad')).toHaveCount(64);
+
+  await page.keyboard.press('Escape');
+  await expect(trigger).toBeFocused();
+
+  // Add a second Synth instance and verify it remains independent from instance 0.
+  const second = await openMelodyOrbit(page, 'synth', 1);
+  await expect(second.dialog.locator('.melody-header')).toContainText(/Motif/);
+  await expect(second.dialog.locator('.melody-header')).toContainText(/16 steps/);
+  await second.dialog.getByLabel('Phrase', { exact: true }).selectOption({ label: 'Fall' });
+  await page.keyboard.press('Escape');
+
+  const firstAgain = await openMelodyOrbit(page, 'synth', 0);
+  await expect(firstAgain.dialog.locator('.melody-header')).toContainText(/Orbit/);
+  await expect(firstAgain.dialog.locator('.melody-header')).toContainText(/64 steps/);
+});
+
+test('Arp Orbit represents direction, rate, span and gate, follows real Chords changes/removal/scenes without writing derived notes, and supports multiple instances', async ({ page }) => {
+  await page.goto('/');
+  await expect(page.locator('article').first()).toBeVisible();
+
+  // Remove any starter Chords module if present so we test missing origin first.
+  const starterChords = page.locator('article').filter({ has: page.getByLabel('chords module name') });
+  while ((await starterChords.count()) > 0) {
+    const before = await starterChords.count();
+    const firstChords = starterChords.first();
+    await firstChords.getByLabel(/actions$/i).click();
+    await firstChords.getByRole('button', { name: 'Delete' }).click();
+    await expect(starterChords).toHaveCount(before - 1);
+  }
+
+  // Open Arp Orbit without a Chords module in the rack.
+  const { article: arpArticle, dialog } = await openMelodyOrbit(page, 'arp', 0);
+  await expect(dialog.locator('.context-badge')).toHaveText('No Chords · Key fallback');
+  await expect(dialog.locator('.melody-header')).toContainText(/Up · 1\/16 · 2 oct · Gate 68%/);
+
+  // Test 1/32 resolution (32 notes in 16 steps) and 1/4 resolution (4 notes).
+  const rate = dialog.getByLabel('Rate', { exact: true });
+  await rate.selectOption({ label: '1/32' });
+  await expect(dialog.locator('.count-label')).toHaveText('32 notes');
+  await expect(dialog.locator('.melody-target')).toHaveCount(32);
+
+  await rate.selectOption({ label: '1/4' });
+  await expect(dialog.locator('.count-label')).toHaveText('4 notes');
+  await rate.selectOption({ label: '1/16' });
+  await expect(dialog.locator('.count-label')).toHaveText('16 notes');
+
+  const fallbackNotes = await dialog.locator('.melody-pad.hit .note-label').allTextContents();
+  await page.keyboard.press('Escape');
+
+  // Record Arp's seed before adding/editing Chords to verify slot stays untouched.
+  await arpArticle.getByText('Output & advanced').click();
+  const arpSeedBefore = await arpArticle.getByLabel('Seed', { exact: true }).inputValue();
+
+  // Add a Chords module and verify Arp Orbit updates to follow it.
+  await page.getByRole('button', { name: 'Add Module', exact: true }).click();
+  await page.locator('.module-choice[data-module-type="chords"]').click();
+  const chordsArticle = page.locator('article').filter({ has: page.getByLabel('chords module name') }).first();
+
+  await arpArticle.locator('.open-orbit').click();
+  await expect(dialog).toBeVisible();
+  await expect(dialog.locator('.context-badge')).toHaveText('Following Chords');
+  const followingNotes = await dialog.locator('.melody-pad.hit .note-label').allTextContents();
+  expect(followingNotes).not.toEqual(fallbackNotes);
+  await page.keyboard.press('Escape');
+
+  // Capture Scene 1 with Chords on slot 1, switch Chords to slot 2, and verify Arp Orbit updates.
+  await page.getByRole('button', { name: 'Workspace', exact: true }).click();
+  await page.getByRole('button', { name: 'Capture scene', exact: true }).click();
+  await page.keyboard.press('Escape');
+
+  await chordsArticle.getByRole('button', { name: 'Chords slot 2' }).click();
+  await chordsArticle.getByLabel('Quality', { exact: true }).selectOption({ label: 'Sus 4' });
+  await arpArticle.locator('.open-orbit').click();
+  const slot2Notes = await dialog.locator('.melody-pad.hit .note-label').allTextContents();
+  expect(slot2Notes).not.toEqual(followingNotes);
+  await page.keyboard.press('Escape');
+
+  // Launch Scene 1 to restore Chords slot 1; Arp Orbit returns to the exact slot-1 notes.
+  await page.getByRole('button', { name: 'Workspace', exact: true }).click();
+  await page.getByRole('button', { name: 'Launch Scene 1', exact: true }).click();
+  await page.keyboard.press('Escape');
+
+  await arpArticle.locator('.open-orbit').click();
+  expect(await dialog.locator('.melody-pad.hit .note-label').allTextContents()).toEqual(followingNotes);
+  await page.keyboard.press('Escape');
+
+  // Add a second Arp with Follow chords Off and verify it ignores Chords while instance 0 follows.
+  const secondArp = await openMelodyOrbit(page, 'arp', 1);
+  await secondArp.dialog.getByLabel('Follow chords', { exact: true }).selectOption({ label: 'Off' });
+  await expect(secondArp.dialog.locator('.context-badge')).toHaveText('Key chord');
+  await page.keyboard.press('Escape');
+
+  // Delete Chords module -> Arp 0 falls back to key chord; Undo restores Chords!
+  await chordsArticle.getByLabel(/actions$/i).click();
+  await chordsArticle.getByRole('button', { name: 'Delete' }).click();
+  await arpArticle.locator('.open-orbit').click();
+  await expect(dialog.locator('.context-badge')).toHaveText('No Chords · Key fallback');
+  expect(await dialog.locator('.melody-pad.hit .note-label').allTextContents()).toEqual(fallbackNotes);
+
+  await dialog.getByLabel('Undo', { exact: true }).click();
+  await expect(dialog.locator('.context-badge')).toHaveText('Following Chords');
+  expect(await dialog.locator('.melody-pad.hit .note-label').allTextContents()).toEqual(followingNotes);
+  await page.keyboard.press('Escape');
+
+  // Arp's seed and active slot were never modified by Chords updates.
+  await expect(arpArticle.getByLabel('Seed', { exact: true })).toHaveValue(arpSeedBefore);
+  await expect(arpArticle.getByRole('button', { name: 'Arp slot 1' })).toHaveAttribute('aria-pressed', 'true');
+});
+
 test.describe('touch, responsive viewports and axe contrast', () => {
   test.use({ hasTouch: true, viewport: { width: 375, height: 667 } });
 
-  for (const type of ['acid', 'bass'] as const) {
+  for (const type of ['acid', 'bass', 'synth', 'arp'] as const) {
     test(`${type} Orbit keeps square wheel, touch selection, no overflow (320–1440 px) and passes axe`, async ({ page }) => {
       await page.goto('/');
       const { dialog } = await openMelodyOrbit(page, type);

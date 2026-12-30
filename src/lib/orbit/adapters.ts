@@ -1,12 +1,14 @@
 import { acidParamSchema } from '../generators/acid';
+import { arpParamSchema } from '../generators/arp';
 import { bassParamSchema } from '../generators/bass';
 import { drumStepTime } from '../generators/drums';
+import { synthParamSchema } from '../generators/synth';
 import type { NumericParams } from '../generators';
 import type { ModuleType, ParamSchema, Pattern } from '../core/pattern';
 import { drumLaneParams, drumLaneSteps, toggleDrumParams } from '../state/rack';
 import { previewMidi } from '../midi/orbit';
 import { createOrbitMidi } from '../export/smf';
-import { wrap, type OrbitAdapter, type OrbitControl, type OrbitTrack } from './core';
+import { wrap, type OrbitAdapter, type OrbitControl, type OrbitTrack, type OrbitTrackContext } from './core';
 import { midiPitchName, projectMelody } from './melody';
 
 export const DRUM_LABELS = ['Kick', 'Snare', 'Closed hat', 'Open hat', 'Clap', 'Tom', 'Rim', 'Perc'];
@@ -38,13 +40,27 @@ export function controlsFromSchema(schema: ParamSchema, params: NumericParams): 
     }));
 }
 
-export function melodyTrack(name: string, pattern: Pattern): OrbitTrack {
-  const melody = projectMelody(pattern);
-  const rangeText = melody.notes.length === 0
+function optionLabel(schema: ParamSchema, key: string, value: number | undefined): string {
+  const def = schema.find(entry => entry.key === key);
+  const resolved = value ?? def?.defaultValue ?? 0;
+  return def?.options?.[resolved] ?? String(resolved);
+}
+
+function melodyRangeText(melody: ReturnType<typeof projectMelody>): string {
+  return melody.notes.length === 0
     ? 'Silent'
     : melody.minPitch === melody.maxPitch
       ? midiPitchName(melody.minPitch)
       : `${midiPitchName(melody.minPitch)}–${midiPitchName(melody.maxPitch)}`;
+}
+
+export function melodyTrack(
+  name: string,
+  pattern: Pattern,
+  options?: { detail?: string; context?: string },
+): OrbitTrack {
+  const melody = projectMelody(pattern);
+  const rangeText = melodyRangeText(melody);
   const steps = Array.from({ length: melody.length }, (_, step) => {
     const note = melody.notes.find(entry => entry.stepIndex === step);
     return {
@@ -55,7 +71,8 @@ export function melodyTrack(name: string, pattern: Pattern): OrbitTrack {
   });
   return {
     name,
-    detail: `${rangeText} · ${melody.length} steps`,
+    detail: options?.detail ?? `${rangeText} · ${melody.length} steps`,
+    ...(options?.context ? { context: options.context } : {}),
     length: melody.length,
     events: melody.notes.map(note => note.event),
     steps,
@@ -146,5 +163,46 @@ export const bass: OrbitAdapter = {
   controls: params => controlsFromSchema(bassParamSchema, params),
 };
 
-const registry: Partial<Record<ModuleType, OrbitAdapter>> = { drums, euclid, acid, bass };
+export const synth: OrbitAdapter = {
+  kind: 'melody', title: 'Synth', summary: 'Lead phrase', unit: ['note', 'notes'],
+  hint: 'Select a note on the ring or strip to inspect phrase contour, range and duration',
+  selection: 'outer', playhead: 'shared', solo: false,
+  tracks(pattern, params) {
+    const melody = projectMelody(pattern);
+    const phrase = optionLabel(synthParamSchema, 'style', params.style);
+    const rangeOct = params.range ?? 2;
+    const gate = params.gate ?? 70;
+    const rangeText = melodyRangeText(melody);
+    return [melodyTrack('Synth lead', pattern, {
+      detail: `${phrase} · ${rangeText} (${rangeOct} oct) · ${melody.length} steps · Gate ${gate}%`,
+    })];
+  },
+  controls: params => controlsFromSchema(synthParamSchema, params),
+};
+
+export const arp: OrbitAdapter = {
+  kind: 'melody', title: 'Arp', summary: 'Arpeggio', unit: ['note', 'notes'],
+  hint: 'Select a note on the ring or strip to inspect direction, rate, span and gate',
+  selection: 'outer', playhead: 'shared', solo: false,
+  tracks(pattern, params, context?: OrbitTrackContext) {
+    const melody = projectMelody(pattern);
+    const direction = optionLabel(arpParamSchema, 'direction', params.direction);
+    const rate = optionLabel(arpParamSchema, 'rate', params.rate);
+    const span = params.span ?? 2;
+    const gate = params.gate ?? 68;
+    const followChords = (params.followChords ?? 1) === 1;
+    const chordsSource = context?.rackModules?.find(candidate => candidate.type === 'chords');
+    const sourceLabel = followChords
+      ? chordsSource ? `Following ${chordsSource.name}` : 'No Chords · Key fallback'
+      : 'Key chord';
+    const rangeText = melodyRangeText(melody);
+    return [melodyTrack('Arp pattern', pattern, {
+      detail: `${direction} · ${rate} · ${span} oct · Gate ${gate}% · ${rangeText}`,
+      context: sourceLabel,
+    })];
+  },
+  controls: params => controlsFromSchema(arpParamSchema, params),
+};
+
+const registry: Partial<Record<ModuleType, OrbitAdapter>> = { drums, euclid, acid, bass, synth, arp };
 export const orbitAdapter = (type: ModuleType) => registry[type];

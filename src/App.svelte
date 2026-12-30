@@ -124,6 +124,14 @@
   let orbitId = $state<string | null>(null);
   let orbitModule = $derived(orbitId === null ? undefined : rack.modules.find(candidate => candidate.id === orbitId));
   let adapter = $derived(orbitModule && orbitAdapter(orbitModule.type));
+  let orbitNotice = $derived.by(() => {
+    void playing;
+    void audioState;
+    void error;
+    return orbitModule?.type === 'resonator' && unavailableWasmModules().includes('resonator')
+      ? RESONATOR_UNAVAILABLE_MESSAGE
+      : '';
+  });
   let lanePreview: { id: string; lane: number } | undefined;
   let exportBars = $state(4);
   let exportingAudio = $state(false);
@@ -1320,6 +1328,7 @@
     {playing}
     bpm={rack.bpm}
     {error}
+    notice={orbitNotice}
     position={() => engine.positionBeat}
     onplay={playing ? pause : play}
     onstop={stop}

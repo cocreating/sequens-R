@@ -10,6 +10,19 @@ export interface OrbitArcSegment {
   end: number;
 }
 
+export interface OrbitSynthesisTail {
+  /** Declarative summary of the synthesis tail (distinct from musical gate duration). */
+  label: string;
+  /** Estimated decay/ring duration in seconds after gate end. */
+  seconds: number;
+  /** Equivalent duration in pattern steps at the current BPM. */
+  steps: number;
+  /** Normalized clockwise arc span in [0, 1] after each note's gate end. */
+  spanPhase: number;
+  /** True when the synthesis tail extends past one full loop cycle. */
+  exceedsCycle: boolean;
+}
+
 export interface OrbitMelodyNote {
   index: number;
   event: NoteEvent;
@@ -29,6 +42,9 @@ export interface OrbitMelodyNote {
   endPhase: number;
   wraps: boolean;
   segments: readonly OrbitArcSegment[];
+  tailSegments: readonly OrbitArcSegment[];
+  tailWraps: boolean;
+  overlapCount: number;
   velocity: number;
   intensity: number;
   accent: boolean;
@@ -62,7 +78,17 @@ export interface OrbitMelodyProjection {
   maxOctave: number;
   accentCount: number;
   slideCount: number;
+  maxOverlap: number;
+  synthesisTail: OrbitSynthesisTail | null;
   guides: readonly OrbitOctaveGuide[];
+}
+
+export interface ProjectMelodyOptions {
+  synthesisTail?: {
+    label: string;
+    seconds: number;
+    bpm: number;
+  } | null;
 }
 
 const EPSILON = 1e-9;
@@ -92,7 +118,7 @@ export function formatDurationSteps(durationSteps: number): string {
   return Number.isInteger(rounded) ? String(rounded) : rounded.toFixed(2).replace(/0$/u, '');
 }
 
-function arcSegments(startPhase: number, spanPhase: number): OrbitArcSegment[] {
+export function arcSegments(startPhase: number, spanPhase: number): OrbitArcSegment[] {
   if (spanPhase <= EPSILON) return [];
   if (spanPhase >= 1 - EPSILON) {
     return startPhase > EPSILON
@@ -163,12 +189,33 @@ function computeRests(length: number, notes: readonly OrbitMelodyNote[]): OrbitM
   return rests;
 }
 
-export function projectMelody(pattern: Pattern): OrbitMelodyProjection {
+function noteSoundsAt(note: OrbitMelodyNote, phase: number, length: number): boolean {
+  if (note.durationSteps <= EPSILON) return false;
+  if (note.durationSteps >= length - EPSILON) return true;
+  return note.wraps
+    ? phase >= note.wrappedStartStep - EPSILON || phase < note.endStep - EPSILON
+    : phase >= note.wrappedStartStep - EPSILON && phase < note.rawEndStep - EPSILON;
+}
+
+export function projectMelody(pattern: Pattern, options?: ProjectMelodyOptions): OrbitMelodyProjection {
   const length = Math.max(1, pattern.lengthSteps);
   const stepsPerBeat = Math.max(1, pattern.stepsPerBeat);
   const noteEvents = pattern.events
     .filter((event) => event.cc === undefined)
     .sort((left, right) => left.startStep - right.startStep || left.pitch - right.pitch);
+
+  const tailInput = options?.synthesisTail;
+  let synthesisTail: OrbitSynthesisTail | null = null;
+  if (tailInput && Number.isFinite(tailInput.seconds) && tailInput.seconds > EPSILON && Number.isFinite(tailInput.bpm) && tailInput.bpm > 0) {
+    const tailSteps = tailInput.seconds * (tailInput.bpm / 60) * stepsPerBeat;
+    synthesisTail = {
+      label: tailInput.label,
+      seconds: tailInput.seconds,
+      steps: tailSteps,
+      spanPhase: clamp(tailSteps / length, 0, 1),
+      exceedsCycle: tailSteps > length + EPSILON,
+    };
+  }
 
   if (noteEvents.length === 0) {
     return {
@@ -183,6 +230,8 @@ export function projectMelody(pattern: Pattern): OrbitMelodyProjection {
       maxOctave: 4,
       accentCount: 0,
       slideCount: 0,
+      maxOverlap: 0,
+      synthesisTail,
       guides: [],
     };
   }
@@ -210,6 +259,10 @@ export function projectMelody(pattern: Pattern): OrbitMelodyProjection {
     const spanPhase = clamp(durationSteps / length, 0, 1);
     const endPhase = endStep / length;
     const velocity = clamp(Math.round(event.velocity), 0, 127);
+    const tailSegments = synthesisTail ? arcSegments(endPhase, synthesisTail.spanPhase) : [];
+    const tailWraps = synthesisTail !== null
+      && synthesisTail.spanPhase > EPSILON
+      && (wraps || rawEndStep + synthesisTail.steps > length + EPSILON);
     return {
       index,
       event,
@@ -229,6 +282,9 @@ export function projectMelody(pattern: Pattern): OrbitMelodyProjection {
       endPhase,
       wraps,
       segments: arcSegments(startPhase, spanPhase),
+      tailSegments,
+      tailWraps,
+      overlapCount: 1,
       velocity,
       intensity: velocity / 127,
       accent: event.accent === true,
@@ -236,6 +292,16 @@ export function projectMelody(pattern: Pattern): OrbitMelodyProjection {
       slideTo: null,
     };
   });
+
+  let maxOverlap = 0;
+  for (const note of notes) {
+    let overlap = 0;
+    for (const candidate of notes) {
+      if (noteSoundsAt(candidate, note.wrappedStartStep, length)) overlap += 1;
+    }
+    note.overlapCount = Math.max(1, overlap);
+    if (note.overlapCount > maxOverlap) maxOverlap = note.overlapCount;
+  }
 
   if (notes.length > 1) {
     for (let i = 0; i < notes.length; i++) {
@@ -277,8 +343,20 @@ export function projectMelody(pattern: Pattern): OrbitMelodyProjection {
     maxOctave,
     accentCount: notes.filter((note) => note.accent).length,
     slideCount: notes.filter((note) => note.slide).length,
+    maxOverlap,
+    synthesisTail,
     guides,
   };
+}
+
+export function activeMelodyNoteIndices(melody: OrbitMelodyProjection, position: number | null): number[] {
+  if (position === null || melody.notes.length === 0) return [];
+  const phase = wrap(position, melody.length);
+  const active: number[] = [];
+  for (const note of melody.notes) {
+    if (noteSoundsAt(note, phase, melody.length)) active.push(note.index);
+  }
+  return active;
 }
 
 export function activeMelodyNoteIndex(melody: OrbitMelodyProjection, position: number | null): number {
@@ -287,11 +365,7 @@ export function activeMelodyNoteIndex(melody: OrbitMelodyProjection, position: n
   let bestIndex = -1;
   let bestElapsed = Infinity;
   for (const note of melody.notes) {
-    if (note.durationSteps <= EPSILON) continue;
-    const sounding = note.wraps
-      ? phase >= note.wrappedStartStep || phase < note.endStep
-      : phase >= note.wrappedStartStep && phase < note.rawEndStep;
-    if (!sounding) continue;
+    if (!noteSoundsAt(note, phase, melody.length)) continue;
     const elapsed = wrap(phase - note.wrappedStartStep, melody.length);
     if (elapsed < bestElapsed) {
       bestElapsed = elapsed;

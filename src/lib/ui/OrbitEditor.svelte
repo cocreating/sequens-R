@@ -6,7 +6,13 @@
   import type { NumericParams } from '../generators';
   import { currentStep, formatEventCount, type OrbitAdapter, type OrbitControl } from '../orbit/core';
   import {
-    activeMelodyNoteIndex,
+    activeFieldSegmentIndex,
+    formatBarSpan,
+    harmonicStackAt,
+    type OrbitFieldSegment,
+  } from '../orbit/field';
+  import {
+    activeMelodyNoteIndices,
     formatDurationSteps,
     formatStepNumber,
     PITCH_NAMES,
@@ -23,6 +29,7 @@
     bpm: number;
     playing: boolean;
     error: string;
+    notice?: string;
     canUndo: boolean;
     canRedo: boolean;
     position: () => number | null;
@@ -53,7 +60,7 @@
     blues: 'Blues',
   };
 
-  let { files = $bindable(), module, musicalKey, playing, bpm, error, canUndo, canRedo, position, onplay, onstop, ontempo,
+  let { files = $bindable(), module, musicalKey, playing, bpm, error, notice = '', canUndo, canRedo, position, onplay, onstop, ontempo,
     onundo, onredo, onparam, oncommit, onedit, adapter, rackModules, onsolo, onclose }: Props = $props();
 
   let dialog: HTMLDialogElement;
@@ -64,19 +71,41 @@
   let selectedStart = $state<number | null>(null);
   let selectedOccurrence = $state(0);
   let selectedRestStep = $state<number | null>(null);
+  // Continuous-field selection tracks the chosen segment index within the active voice lane.
+  let selectedSegmentIndex = $state(0);
   // A gesture previews one candidate locally and commits once on pointer-up.
   let pending = $state.raw<NumericParams | null>(null);
   let original = $derived(modulePattern(module, musicalKey, rackModules));
   let params = $derived(pending ?? module.params);
   let pattern = $derived(pending ? modulePattern({ ...module, params }, musicalKey, rackModules) : original);
-  let tracks = $derived(adapter.tracks(pattern, params, { rackModules }));
-  let track = $derived(tracks[active]!);
+  let tracks = $derived(adapter.tracks(pattern, params, {
+    rackModules,
+    sound: module.sound,
+    bpm,
+    engineNotice: notice || null,
+  }));
+  let activeIndex = $derived(Math.min(active, Math.max(0, tracks.length - 1)));
+  let track = $derived(tracks[activeIndex]!);
   let melody = $derived(track.melody ?? null);
+  let isField = $derived(tracks.length > 0 && tracks.every((entry) => entry.field !== undefined));
+  let activeField = $derived(track.field ?? null);
   let stepPosition = $derived(beat === null ? null : beat * pattern.stepsPerBeat);
   let wheelPosition = $derived(stepPosition !== null && prefersReducedMotion.current ? Math.floor(stepPosition) : stepPosition);
-  let controls = $derived(adapter.controls(params, active, track));
+  let controls = $derived(adapter.controls(params, activeIndex, track));
   let keyLabel = $derived(`${PITCH_NAMES[musicalKey.root] ?? 'C'} ${SCALE_LABELS[musicalKey.scale]}`);
-  let activeMelodyIndex = $derived(melody ? activeMelodyNoteIndex(melody, stepPosition) : -1);
+  let activeMelodySet = $derived(melody ? new Set(activeMelodyNoteIndices(melody, stepPosition)) : new Set<number>());
+  let selectedFieldSegment = $derived(
+    activeField && activeField.segments.length > 0
+      ? activeField.segments[Math.min(selectedSegmentIndex, activeField.segments.length - 1)]!
+      : null,
+  );
+  let fieldStack = $derived.by(() => {
+    if (!isField || !activeField) return [];
+    const sampleStep = stepPosition !== null
+      ? stepPosition
+      : selectedFieldSegment?.wrappedStartStep ?? 0;
+    return harmonicStackAt(tracks, sampleStep);
+  });
 
   let melodyCells = $derived.by(() => {
     if (!melody) return [];
@@ -143,13 +172,25 @@
     return () => cancelAnimationFrame(frame);
   });
 
+  // Keep live lane solo synced if activeIndex changes (including when a control shrinks voice count).
+  $effect(() => {
+    if (solo) onsolo(activeIndex);
+  });
+
   function select(index: number) {
-    if (active === index) return;
-    active = index;
+    const clamped = Math.max(0, Math.min(tracks.length - 1, index));
+    if (active === clamped) return;
+    active = clamped;
     selectedStart = null;
     selectedOccurrence = 0;
     selectedRestStep = null;
-    if (solo) onsolo(index);
+    selectedSegmentIndex = 0;
+  }
+
+  function selectFieldSegment(lane: number, segmentIndex: number) {
+    const clampedLane = Math.max(0, Math.min(tracks.length - 1, lane));
+    if (active !== clampedLane) active = clampedLane;
+    selectedSegmentIndex = Math.max(0, segmentIndex);
   }
 
   function selectMelody(noteIndex: number | null, stepIndex: number) {
@@ -196,10 +237,28 @@
       `step ${formatStepNumber(cell.note.startStep)}`,
       `velocity ${cell.note.velocity}`,
     ];
+    if (cell.note.overlapCount > 1) parts.push(`${cell.note.overlapCount} overlapping voices`);
     if (cell.note.accent) parts.push('accent');
     if (cell.note.slide) parts.push('slide');
     if (cell.note.wraps) parts.push('wraps cycle');
+    if (cell.note.tailWraps) parts.push('synthesis tail wraps cycle');
     return parts.join(', ');
+  }
+
+  function fieldSegmentLabel(rowName: string, seg: OrbitFieldSegment): string {
+    const parts = [
+      rowName,
+      seg.label,
+      formatBarSpan(seg),
+      `${seg.durationBeats} ${seg.durationBeats === 1 ? 'beat' : 'beats'}`,
+    ];
+    if (seg.glidesFrom) parts.push(`glides from ${seg.glidesFrom}`);
+    if (seg.wrapsToDifferentPitch && seg.glidesTo) parts.push(`wraps to ${seg.glidesTo}`);
+    return parts.join(', ');
+  }
+
+  function pct(value: number, total: number): string {
+    return `${Math.max(0, Math.min(100, (value / Math.max(1, total)) * 100))}%`;
   }
 </script>
 
@@ -223,20 +282,22 @@
       <button type="button" aria-label="Stop" onclick={() => { onstop(); beat = null; }}><Icon name="stop" /></button>
     </div>
   </header>
-  {#if error}<p role="alert">{error}</p>{/if}
-  <div class="editor" style:--active={'var(--lane' + active + ')'}>
+  {#if error}<p role="alert">{error}</p>{:else if notice}<p class="engine-notice" role="status">{notice}</p>{/if}
+  <div class="editor" style:--active={'var(--lane' + activeIndex + ')'}>
     <section class="clock" aria-label="Orbit sequencer">
       <OrbitWheel
         stepsPerBeat={pattern.stepsPerBeat}
         {tracks}
         {adapter}
-        {active}
+        active={activeIndex}
         {solo}
         position={wheelPosition}
         selectedNote={melodySelection.note?.index ?? null}
         selectedStep={melodySelection.step}
+        selectedSegment={selectedFieldSegment?.index ?? null}
         onselect={select}
         onselectnote={melody ? selectMelody : undefined}
+        onselectsegment={isField ? selectFieldSegment : undefined}
         ontoggle={toggle}
         onpreview={preview}
         onfinish={finish}
@@ -247,7 +308,7 @@
       <div class="summary">
         <h3>{adapter.title}</h3>
         <span class="code">{adapter.summary}</span>
-        {#if melody}
+        {#if melody || isField}
           <span class="code key-badge">{keyLabel}</span>
         {/if}
         {#if adapter.lengths}
@@ -273,7 +334,7 @@
             {#each melodyCells as cell (cell.key)}
               {@const note = cell.note}
               {@const isSelected = note ? melodySelection.note?.index === note.index : melodySelection.note === null && melodySelection.step === cell.step}
-              {@const isNow = note ? activeMelodyIndex === note.index : current === cell.step}
+              {@const isNow = note ? activeMelodySet.has(note.index) : current === cell.step}
               <button
                 type="button"
                 class="pad melody-pad"
@@ -310,14 +371,22 @@
                 <span class="code">Oct {note.octave}</span>
                 <span class="code">MIDI {note.pitch}</span>
                 <span class="code">Step {formatStepNumber(note.startStep)}</span>
-                <span class="code">Dur {formatDurationSteps(note.durationSteps)} st</span>
+                <span class="code">{melody.synthesisTail ? 'Gate' : 'Dur'} {formatDurationSteps(note.durationSteps)} st</span>
                 <span class="code">Vel {note.velocity} ({Math.round(note.intensity * 100)}%)</span>
               </div>
-              {#if note.accent || note.slide || note.wraps}
+              {#if melody.synthesisTail}
+                <div class="inspector-synthesis">
+                  <span class="code">Synthesis tail</span>
+                  <span class="code">{melody.synthesisTail.label}{note.tailWraps ? ' · wraps cycle' : ''}</span>
+                </div>
+              {/if}
+              {#if note.accent || note.slide || note.wraps || note.overlapCount > 1 || note.tailWraps}
                 <div class="inspector-badges">
+                  {#if note.overlapCount > 1}<span class="badge">Overlap ×{note.overlapCount}</span>{/if}
                   {#if note.accent}<span class="badge">Accent</span>{/if}
                   {#if note.slide}<span class="badge">{slideTarget ? `Slide → ${slideTarget.label}` : 'Slide'}</span>{/if}
                   {#if note.wraps}<span class="badge">Wraps cycle</span>{/if}
+                  {#if note.tailWraps}<span class="badge">Tail wraps cycle</span>{/if}
                 </div>
               {/if}
             {:else if melody.notes.length === 0}
@@ -335,12 +404,100 @@
             {/if}
           </section>
         </div>
+      {:else if isField && activeField}
+        <div class="field-bank">
+          <div class="melody-header">
+            <span class="melody-title" style:--voice="var(--active)"><i></i>{track.name}</span>
+            {#if track.context}<span class="badge context-badge">{track.context}</span>{/if}
+          </div>
+          <div class="field-lanes" role="group" aria-label="Continuous field voices">
+            {#each tracks as row, lane (lane)}
+              {@const rowField = row.field!}
+              {@const soundingSegment = activeFieldSegmentIndex(rowField, stepPosition)}
+              <div class="field-lane" class:selected={activeIndex === lane} class:quiet={solo && activeIndex !== lane} style:--voice={'var(--lane' + lane + ')'}>
+                <button type="button" class="field-lane-name" aria-pressed={activeIndex === lane} onclick={() => select(lane)}>
+                  <i></i><span>{row.name}</span>
+                  {#if row.detail}<span class="code field-lane-detail">{row.detail}</span>{/if}
+                </button>
+                <div class="field-track" style:--bars={rowField.bars} role="group" aria-label={row.name + ' harmonic spans'}>
+                  {#each rowField.segments as seg (seg.index)}
+                    {@const isSelected = activeIndex === lane && selectedFieldSegment?.index === seg.index}
+                    {@const isNow = soundingSegment === seg.index}
+                    <button
+                      type="button"
+                      class="field-seg"
+                      class:anchor={seg.isAnchor}
+                      class:selected={isSelected}
+                      class:now={isNow}
+                      class:wrap-end={seg.wrapsToDifferentPitch || seg.wraps}
+                      style:left={pct(seg.wrappedStartStep, rowField.length)}
+                      style:width={pct(Math.min(seg.durationSteps, rowField.length - seg.wrappedStartStep), rowField.length)}
+                      aria-label={fieldSegmentLabel(row.name, seg)}
+                      aria-pressed={isSelected}
+                      aria-current={isNow ? 'step' : undefined}
+                      onclick={() => selectFieldSegment(lane, seg.index)}
+                    >
+                      <span class="field-seg-label">{seg.label}</span>
+                    </button>
+                  {/each}
+                </div>
+              </div>
+            {/each}
+          </div>
+          <section class="inspector field-inspector" aria-label="Field inspector">
+            {#if selectedFieldSegment}
+              {@const seg = selectedFieldSegment}
+              <div class="inspector-main">
+                <strong>{seg.label}</strong>
+                <span class="code">{track.name}</span>
+                <span class="code">Oct {seg.octave}</span>
+                <span class="code">MIDI {seg.pitch}</span>
+                <span class="code">{formatBarSpan(seg)}</span>
+                <span class="code">Musical span {seg.durationBeats} {seg.durationBeats === 1 ? 'beat' : 'beats'} ({seg.durationSteps} st)</span>
+                <span class="code">Vel {seg.velocity}</span>
+              </div>
+              <div class="inspector-badges">
+                {#if seg.isAnchor && activeField.transitionCount === 0}
+                  <span class="badge">Uninterrupted anchor</span>
+                {/if}
+                {#if seg.glidesFrom}
+                  <span class="badge">Glides from {seg.glidesFrom}</span>
+                {/if}
+                {#if seg.wrapsToDifferentPitch && seg.glidesTo}
+                  <span class="badge">Wraps → {seg.glidesTo}</span>
+                {:else if seg.glidesTo}
+                  <span class="badge">Glides → {seg.glidesTo}</span>
+                {/if}
+                {#if seg.wraps}
+                  <span class="badge">Wraps cycle</span>
+                {/if}
+              </div>
+              {#if fieldStack.length > 1}
+                <div class="inspector-stack">
+                  <span class="code">Overlapping stack ({fieldStack.length} voices)</span>
+                  <span class="code">{fieldStack.map((entry) => `${entry.name} ${entry.segment.label}`).join(' · ')}</span>
+                </div>
+              {/if}
+              {#if activeField.synthesis}
+                <div class="inspector-synthesis">
+                  <span class="code">Synthesis envelope</span>
+                  <span class="code">{activeField.synthesis.summary} · Continuous glide</span>
+                </div>
+              {/if}
+            {:else}
+              <div class="inspector-main">
+                <strong>Silent lane</strong>
+                <span class="code">{activeField.bars} {activeField.bars === 1 ? 'bar' : 'bars'}</span>
+              </div>
+            {/if}
+          </section>
+        </div>
       {:else}
         <div class="rows" class:cycles={adapter.selection === 'nearest'} class:long={pattern.lengthSteps === 32}>
           {#each tracks as row, lane (lane)}
             {@const current = currentStep(row, stepPosition)}
-            <div class="lane" class:selected={active === lane} class:quiet={solo && active !== lane} style:--voice={'var(--lane' + lane + ')'}>
-              <button type="button" class="name" aria-pressed={active === lane} onclick={() => select(lane)}>
+            <div class="lane" class:selected={activeIndex === lane} class:quiet={solo && activeIndex !== lane} style:--voice={'var(--lane' + lane + ')'}>
+              <button type="button" class="name" aria-pressed={activeIndex === lane} onclick={() => select(lane)}>
                 <i></i>{row.name}
                 {#if row.detail}<span class="code">{row.detail}</span>{/if}
               </button>
@@ -362,23 +519,23 @@
           {/each}
         </div>
       {/if}
-      <div class="tools" class:melody-tools={melody !== null}>
+      <div class="tools" class:melody-tools={melody !== null || isField}>
         <strong>{track.name}</strong>
         <span class="code count-label">{formatEventCount(adapter, track.events.length)}</span>
-        {#if melody && (melody.accentCount > 0 || melody.slideCount > 0)}
+        {#if melody && (melody.accentCount > 0 || melody.slideCount > 0 || melody.maxOverlap > 1)}
           <span class="code articulation-summary">
-            {#if melody.accentCount > 0}{melody.accentCount} acc{/if}{#if melody.accentCount > 0 && melody.slideCount > 0} · {/if}{#if melody.slideCount > 0}{melody.slideCount} slide{/if}
+            {#if melody.maxOverlap > 1}Max {melody.maxOverlap} voices{/if}{#if melody.maxOverlap > 1 && (melody.accentCount > 0 || melody.slideCount > 0)} · {/if}{#if melody.accentCount > 0}{melody.accentCount} acc{/if}{#if melody.accentCount > 0 && melody.slideCount > 0} · {/if}{#if melody.slideCount > 0}{melody.slideCount} slide{/if}
           </span>
         {/if}
         {#if adapter.solo}
           <button type="button" aria-pressed={solo} aria-label={'Solo ' + track.name}
-            onclick={() => { solo = !solo; onsolo(solo ? active : null); }}>Solo</button>
+            onclick={() => { solo = !solo; if (!solo) onsolo(null); }}>Solo</button>
         {/if}
         {#if adapter.rotate}
           {@const rotate = adapter.rotate}
           {#each [-1, 1] as direction (direction)}
             <button type="button" aria-label={direction === -1 ? 'Rotate left' : 'Rotate right'}
-              onclick={() => onedit(rotate(module, original, active, direction))}>{direction === -1 ? '←' : '→'}</button>
+              onclick={() => onedit(rotate(module, original, activeIndex, direction))}>{direction === -1 ? '←' : '→'}</button>
           {/each}
         {/if}
       </div>
@@ -538,6 +695,58 @@
   .inspector-main { flex-wrap: wrap; gap: 6px 12px; }
   .inspector-main strong { color: var(--active); font: 600 1.05rem/1 var(--font-data); }
   .inspector-badges { flex-wrap: wrap; gap: 6px; }
+  .inspector-synthesis, .inspector-stack {
+    display: flex; flex-wrap: wrap; gap: 4px 10px; padding-top: 5px;
+    border-top: 1px solid var(--n-620);
+  }
+  .inspector-synthesis .code:last-child, .inspector-stack .code:last-child { color: var(--text-body); }
+  .field-bank { display: grid; gap: 10px; min-width: 0; }
+  .field-lanes { display: grid; gap: 8px; min-width: 0; }
+  .field-lane {
+    display: grid; gap: 6px; padding: 6px 9px 9px; border-radius: 7px;
+    background: var(--n-750); min-width: 0; opacity: var(--voice-alpha, 1);
+  }
+  .field-lane.selected {
+    background: color-mix(in srgb, var(--voice) 10%, var(--n-750));
+    box-shadow: inset 3px 0 var(--voice);
+  }
+  .field-lane-name {
+    display: flex; align-items: center; gap: 6px; justify-content: flex-start;
+    width: 100%; min-height: 34px; padding: 0; border: 0; background: transparent;
+    color: var(--text); font-size: .96rem; font-weight: 600; text-align: left;
+  }
+  .field-lane-detail { margin-left: auto; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 68%; }
+  .field-track {
+    position: relative; height: 44px; border-radius: 6px; overflow: hidden;
+    background:
+      repeating-linear-gradient(
+        90deg,
+        transparent 0 calc(100% / var(--bars, 4) - 1px),
+        color-mix(in srgb, var(--n-460) 72%, transparent) calc(100% / var(--bars, 4) - 1px) calc(100% / var(--bars, 4))
+      ),
+      var(--n-825);
+    box-shadow: var(--well-md);
+  }
+  .field-seg {
+    position: absolute; inset-block: 3px; min-width: 24px; padding: 0 6px; border: 0;
+    border-right: 1px solid var(--n-825); border-radius: 4px;
+    background: color-mix(in srgb, var(--voice) 28%, var(--n-700));
+    color: var(--text); font: 600 .76rem/1 var(--font-data);
+    overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+  }
+  .field-seg.anchor { background: color-mix(in srgb, var(--voice) 36%, var(--n-700)); }
+  .field-seg.selected {
+    background: var(--voice); color: var(--n-900);
+    box-shadow: inset 0 0 0 2px var(--text);
+  }
+  .field-seg.now { box-shadow: inset 0 0 0 2px var(--text-hi); }
+  .field-seg.selected.now { background: color-mix(in srgb, var(--voice) 65%, var(--text-hi)); color: var(--n-900); }
+  .field-seg.wrap-end { border-right: 2px dashed var(--text); }
+  .field-seg-label { overflow: hidden; text-overflow: ellipsis; }
+  .engine-notice {
+    padding: 8px 12px; background: var(--n-750); color: var(--text-body);
+    border-bottom: 1px solid var(--n-460); font-size: .88rem;
+  }
   .badge {
     display: inline-flex; align-items: center; padding: 2px 7px; border-radius: var(--radius-chip);
     background: var(--n-640); color: var(--text); font: 600 .66rem/1.2 var(--font-data);

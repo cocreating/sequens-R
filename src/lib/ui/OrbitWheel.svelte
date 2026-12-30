@@ -1,7 +1,8 @@
 <script lang="ts">
   import { prefersReducedMotion } from 'svelte/motion';
   import { formatEventCount, nearestStep, wrap, type OrbitAdapter, type OrbitTrack } from '../orbit/core';
-  import { activeMelodyNoteIndex, formatStepNumber, type OrbitMelodyNote } from '../orbit/melody';
+  import { activeFieldSegmentIndex, formatBarSpan, type OrbitFieldSegment } from '../orbit/field';
+  import { activeMelodyNoteIndices, formatStepNumber, type OrbitMelodyNote } from '../orbit/melody';
 
   interface Props {
     tracks: OrbitTrack[];
@@ -12,8 +13,10 @@
     position: number | null;
     selectedNote?: number | null | undefined;
     selectedStep?: number | null | undefined;
+    selectedSegment?: number | null | undefined;
     onselect: (lane: number) => void;
     onselectnote?: ((noteIndex: number | null, stepIndex: number) => void) | undefined;
+    onselectsegment?: ((lane: number, segmentIndex: number) => void) | undefined;
     ontoggle: (lane: number, step: number) => void;
     onpreview: (lane: number, shift: number, source: number | null) => void;
     onfinish: (commit: boolean) => void;
@@ -21,8 +24,8 @@
 
   let {
     tracks, adapter, stepsPerBeat, active, solo, position,
-    selectedNote = null, selectedStep = null,
-    onselect, onselectnote, ontoggle, onpreview, onfinish,
+    selectedNote = null, selectedStep = null, selectedSegment = null,
+    onselect, onselectnote, onselectsegment, ontoggle, onpreview, onfinish,
   }: Props = $props();
 
   const tau = 2 * Math.PI;
@@ -30,20 +33,27 @@
   const MELODY_R_MAX = 188;
 
   let wheel: HTMLDivElement;
-  let track = $derived(tracks[active]!);
+  let activeIndex = $derived(Math.min(active, Math.max(0, tracks.length - 1)));
+  let track = $derived(tracks[activeIndex]!);
   let melody = $derived(track.melody ?? null);
+  let isField = $derived(tracks.length > 0 && tracks.every((entry) => entry.field !== undefined));
+  let activeField = $derived(track.field ?? null);
   let length = $derived(track.length);
   let outer = $derived(adapter.selection === 'outer');
   let shared = $derived(adapter.playhead === 'shared');
   let interactiveDrag = $derived(Boolean(adapter.move || adapter.rotate));
-  let activeMelodyIndex = $derived(melody ? activeMelodyNoteIndex(melody, position) : -1);
+  let activeMelodySet = $derived(melody ? new Set(activeMelodyNoteIndices(melody, position)) : new Set<number>());
   let selectedMelodyNote = $derived(
     melody && selectedNote !== null ? melody.notes[selectedNote] ?? null : null,
   );
+  let selectedFieldSegment = $derived(
+    activeField && selectedSegment !== null ? activeField.segments[selectedSegment] ?? activeField.segments[0] ?? null : activeField?.segments[0] ?? null,
+  );
   let radii = $derived(tracks.map((_, i) => {
+    if (isField) return 190 - i * Math.min(46, 114 / Math.max(1, tracks.length - 1));
     if (!outer) return 190 - i * Math.min(48, 132 / Math.max(1, tracks.length - 1));
-    if (i === active) return 190;
-    return 173 - 16 * (i < active ? i : i - 1);
+    if (i === activeIndex) return 190;
+    return 173 - 16 * (i < activeIndex ? i : i - 1);
   }));
 
   interface Gesture {
@@ -108,10 +118,45 @@
       `step ${formatStepNumber(note.startStep)}`,
       `velocity ${note.velocity}`,
     ];
+    if (note.overlapCount > 1) parts.push(`${note.overlapCount} overlapping voices`);
     if (note.accent) parts.push('accent');
     if (note.slide) parts.push('slide');
     if (note.wraps) parts.push('wraps cycle');
+    if (note.tailWraps) parts.push('synthesis tail wraps cycle');
     return parts.join(', ');
+  }
+
+  function fieldSegmentAriaLabel(trackName: string, seg: OrbitFieldSegment): string {
+    const parts = [
+      trackName,
+      seg.label,
+      formatBarSpan(seg),
+      `${seg.durationBeats} ${seg.durationBeats === 1 ? 'beat' : 'beats'}`,
+    ];
+    if (seg.glidesFrom) parts.push(`glides from ${seg.glidesFrom}`);
+    if (seg.wrapsToDifferentPitch && seg.glidesTo) parts.push(`wraps to ${seg.glidesTo}`);
+    return parts.join(', ');
+  }
+
+  function fieldMidPhase(seg: OrbitFieldSegment): number {
+    if (seg.spanPhase >= 0.999) return 0.5;
+    return wrap(seg.startPhase + seg.spanPhase * 0.5, 1);
+  }
+
+  function selectFieldAt(phase: number, radius: number) {
+    if (!isField) return;
+    const lane = radii.reduce((best, r, i) =>
+      Math.abs(r - radius) < Math.abs(radii[best]! - radius) ? i : best, activeIndex);
+    const field = tracks[lane]?.field;
+    if (!field || field.segments.length === 0) {
+      onselect(lane);
+      return;
+    }
+    const step = phase * field.length;
+    const segIdx = activeFieldSegmentIndex(field, step);
+    const resolved = segIdx >= 0 ? segIdx : 0;
+    if (onselectsegment) onselectsegment(lane, resolved);
+    else onselect(lane);
   }
 
   function polar(event: PointerEvent) {
@@ -146,14 +191,19 @@
     if (gesture || !event.isPrimary || event.button !== 0) return;
     const { x, y, phase, radius } = polar(event);
     if (radius < 52 || radius > 220) return;
+    if (isField && !interactiveDrag && !adapter.toggle) {
+      if (event.target instanceof HTMLButtonElement) return;
+      selectFieldAt(phase, radius);
+      return;
+    }
     if (melody && !interactiveDrag && !adapter.toggle) {
       if (event.target instanceof HTMLButtonElement) return;
       selectMelodyAt(x, y, phase);
       return;
     }
     const edit = !!(adapter.move || adapter.toggle) && outer && (radius >= 178 || event.target instanceof HTMLButtonElement);
-    const lane = outer ? active : radii.reduce((best, r, i) =>
-      Math.abs(r - radius) < Math.abs(radii[best]! - radius) ? i : best, active);
+    const lane = outer ? activeIndex : radii.reduce((best, r, i) =>
+      Math.abs(r - radius) < Math.abs(radii[best]! - radius) ? i : best, activeIndex);
     const ring = tracks[lane]!;
     gesture = {
       pointer: event.pointerId, lane, track: ring, phase, edit, from: nearestStep(phase, ring),
@@ -209,14 +259,29 @@
       <line transform={'rotate(' + t * 360 / 64 + ')'} y1={t % 16 === 0 ? -204 : t % 4 === 0 ? -209 : -213} y2="-217"
         stroke={t % 16 === 0 ? 'var(--text)' : 'var(--text-dim)'} stroke-width={t % 16 === 0 ? 2 : 1} />
     {/each}
-    {#each Array(length) as _, index (index)}
-      {@const major = shared ? index % stepsPerBeat === 0 : index === 0}
-      {@const label = point(index / length, 233)}
-      <line transform={'rotate(' + index * 360 / length + ')'} y1="-53" y2="-204" stroke="var(--n-460)" opacity={major ? 0.9 : 0.4} />
-      {#if major || length <= 16 || (length <= 32 && index % 2 === 0)}
-        <text class:major x={label.x} y={label.y}>{String(index + 1).padStart(2, '0')}</text>
-      {/if}
-    {/each}
+    {#if isField && activeField}
+      {@const bars = activeField.bars}
+      {@const subdivisions = bars <= 2 ? bars * 4 : bars <= 4 ? bars * 2 : bars}
+      {#each Array(subdivisions) as _, index (index)}
+        {@const stepPerSub = subdivisions / bars}
+        {@const isBar = index % stepPerSub === 0}
+        {@const barNum = Math.floor(index / stepPerSub) + 1}
+        {@const label = point(index / subdivisions, 233)}
+        <line transform={'rotate(' + index * 360 / subdivisions + ')'} y1="-53" y2="-204" stroke="var(--n-460)" opacity={isBar ? 0.85 : 0.3} />
+        {#if isBar}
+          <text class="major" x={label.x} y={label.y}>B{barNum}</text>
+        {/if}
+      {/each}
+    {:else}
+      {#each Array(length) as _, index (index)}
+        {@const major = shared ? index % stepsPerBeat === 0 : index === 0}
+        {@const label = point(index / length, 233)}
+        <line transform={'rotate(' + index * 360 / length + ')'} y1="-53" y2="-204" stroke="var(--n-460)" opacity={major ? 0.9 : 0.4} />
+        {#if major || length <= 16 || (length <= 32 && index % 2 === 0)}
+          <text class:major x={label.x} y={label.y}>{String(index + 1).padStart(2, '0')}</text>
+        {/if}
+      {/each}
+    {/if}
     {#if melody}
       {@const phase = position === null ? null : wrap(position, melody.length)}
       {@const dense = melody.length > 24 || melody.notes.length > 24}
@@ -245,9 +310,29 @@
         {/if}
         {#each melody.notes as note (note.index)}
           {@const r = noteRadius(note.pitchNorm)}
+          {@const isSelected = selectedNote === note.index}
+          {@const isSounding = activeMelodySet.has(note.index)}
+          {@const tailWidth = (dense ? 2 : 2.5) + note.intensity * 1.4}
+          {#each note.tailSegments as segment, segIndex (segIndex)}
+            {@const td = arcPath(r, segment.start, segment.end)}
+            {#if td}
+              <path
+                class="melody-tail"
+                class:selected={isSelected}
+                class:sounding={isSounding}
+                data-tail-note={note.index}
+                data-tail-wraps={note.tailWraps ? 'true' : undefined}
+                d={td}
+                stroke-width={isSelected || isSounding ? tailWidth + 1 : tailWidth}
+              />
+            {/if}
+          {/each}
+        {/each}
+        {#each melody.notes as note (note.index)}
+          {@const r = noteRadius(note.pitchNorm)}
           {@const p = point(note.startPhase, r)}
           {@const isSelected = selectedNote === note.index}
-          {@const isSounding = activeMelodyIndex === note.index}
+          {@const isSounding = activeMelodySet.has(note.index)}
           {@const head = (dense ? 3.8 : 4.6) + note.intensity * (dense ? 2.6 : 3.4)}
           {@const arcWidth = (dense ? 3.2 : 4) + note.intensity * 2.8}
           {#if note.slide && note.slideTo !== null}
@@ -285,11 +370,63 @@
           {/if}
         {/each}
       </g>
+    {:else if isField}
+      {#each tracks as row, lane (lane)}
+        {@const field = row.field!}
+        {@const r = radii[lane]!}
+        {@const focused = lane === activeIndex}
+        {@const soundingIndex = activeFieldSegmentIndex(field, position)}
+        {@const bandBase = tracks.length >= 4 ? 10 : 12}
+        <g class="field-ring" data-field-lane={lane} style:color={'var(--lane' + lane + ')'} opacity={focused ? 1 : solo ? 0.16 : 0.78}>
+          <circle {r} fill="none" stroke="var(--n-460)" stroke-width={bandBase + 4} opacity=".22" />
+          {#each field.segments as seg (seg.index)}
+            {@const isSelected = focused && selectedFieldSegment?.index === seg.index}
+            {@const isSounding = soundingIndex === seg.index}
+            {@const width = bandBase + seg.intensity * 4 + (seg.isAnchor ? 2 : 0)}
+            {#each seg.segments as arc, arcIdx (arcIdx)}
+              {@const d = arcPath(r, arc.start, arc.end)}
+              {#if d}
+                <path
+                  class="field-aura"
+                  d={d}
+                  stroke-width={width + 8}
+                  opacity={isSelected || isSounding ? 0.24 : 0.1}
+                />
+                <path
+                  class="field-arc"
+                  class:anchor={seg.isAnchor}
+                  class:focused
+                  class:selected={isSelected}
+                  class:sounding={isSounding}
+                  data-field-lane={lane}
+                  data-field-segment={seg.index}
+                  data-wraps={seg.wraps || seg.wrapsToDifferentPitch ? 'true' : undefined}
+                  d={d}
+                  stroke-width={isSelected ? width + 2 : width}
+                />
+              {/if}
+            {/each}
+            {#if seg.glidesFrom !== null}
+              {@const seamInner = point(seg.startPhase, r - width * 0.65)}
+              {@const seamOuter = point(seg.startPhase, r + width * 0.65)}
+              <line
+                class="field-seam"
+                class:wrap-seam={seg.startPhase < 1e-6}
+                data-wrap-seam={seg.startPhase < 1e-6 ? 'true' : undefined}
+                x1={seamInner.x}
+                y1={seamInner.y}
+                x2={seamOuter.x}
+                y2={seamOuter.y}
+              />
+            {/if}
+          {/each}
+        </g>
+      {/each}
     {:else}
       {#each tracks as row, lane (lane)}
         {@const r = radii[lane]!}
         {@const phase = position === null ? null : wrap(position, row.length)}
-        {@const focused = lane === active}
+        {@const focused = lane === activeIndex}
         {@const points = row.events.map(event => point(event.startStep / row.length, r))}
         <g style:color={'var(--lane' + lane + ')'} opacity={focused ? 1 : solo ? 0.16 : 0.72}>
           <circle {r} fill="none" stroke={focused ? 'currentColor' : 'var(--n-460)'} opacity=".65" />
@@ -328,6 +465,14 @@
         <text class="name" class:long={track.name.length > 8} y="-10">{track.name.toUpperCase()}</text>
         <text class="count" y="15">{formatEventCount(adapter, melody.notes.length).toUpperCase()}</text>
       {/if}
+    {:else if isField && activeField}
+      {#if selectedFieldSegment}
+        <text class="name" y="-10">{selectedFieldSegment.label}</text>
+        <text class="count" y="15">{track.name.toUpperCase()} · {activeField.bars}B</text>
+      {:else}
+        <text class="name" class:long={track.name.length > 8} y="-10">{track.name.toUpperCase()}</text>
+        <text class="count" y="15">{activeField.bars} {activeField.bars === 1 ? 'BAR' : 'BARS'}</text>
+      {/if}
     {:else}
       <text class="name" class:long={track.name.length > 8} y="-10">{track.name.toUpperCase()}</text>
       <text class="count" y="15">{track.events.length} / {length}</text>
@@ -349,13 +494,26 @@
         style:width={length > 24 || melody.notes.length > 24 ? '6.5%' : '9%'}
         onclick={() => onselectnote(note.index, note.stepIndex)}></button>
     {/each}
+  {:else if isField && onselectsegment}
+    {#each tracks as row, lane (lane)}
+      {@const field = row.field!}
+      {@const r = radii[lane]! / 5}
+      {#each field.segments as seg (seg.index)}
+        {@const target = point(fieldMidPhase(seg), r)}
+        <button type="button" class="target field-target" aria-label={fieldSegmentAriaLabel(row.name, seg)}
+          aria-pressed={activeIndex === lane && selectedFieldSegment?.index === seg.index}
+          style:left={50 + target.x + '%'} style:top={50 + target.y + '%'}
+          style:width="8.5%"
+          onclick={() => onselectsegment(lane, seg.index)}></button>
+      {/each}
+    {/each}
   {:else if adapter.toggle && outer}
     {#each track.steps as step, index (index)}
       {@const target = point(step.phase, 38)}
       <button type="button" class="target" aria-label={track.name + ', circular step ' + (index + 1)}
         aria-pressed={step.active} style:left={50 + target.x + '%'} style:top={50 + target.y + '%'}
         style:width={length === 32 ? '6%' : '11%'}
-        onclick={(event) => { if (event.detail === 0) ontoggle(active, index); }}></button>
+        onclick={(event) => { if (event.detail === 0) ontoggle(activeIndex, index); }}></button>
     {/each}
   {/if}
 </div>
@@ -380,8 +538,17 @@
   .melody-arc { fill: none; stroke: currentColor; stroke-linecap: round; opacity: .72; }
   .melody-arc.accent { opacity: .9; }
   .melody-arc.selected, .melody-arc.sounding { opacity: 1; filter: drop-shadow(0 0 5px color-mix(in srgb, currentColor 40%, transparent)); }
+  .melody-tail { fill: none; stroke: currentColor; stroke-linecap: round; stroke-dasharray: 4 4; opacity: .28; }
+  .melody-tail.selected, .melody-tail.sounding { opacity: .58; }
   .melody-slide { fill: none; stroke: var(--text); stroke-width: 1.8; stroke-dasharray: 4 3; stroke-linecap: round; opacity: .82; }
   .melody-slide.selected { stroke-width: 2.4; opacity: 1; }
+  .field-aura { fill: none; stroke: currentColor; stroke-linecap: butt; }
+  .field-arc { fill: none; stroke: currentColor; stroke-linecap: butt; opacity: .58; }
+  .field-arc.anchor { opacity: .74; }
+  .field-arc.focused { opacity: .8; }
+  .field-arc.selected, .field-arc.sounding { opacity: 1; filter: drop-shadow(0 0 6px color-mix(in srgb, currentColor 42%, transparent)); }
+  .field-seam { stroke: var(--n-825); stroke-width: 2.4; stroke-linecap: round; }
+  .field-seam.wrap-seam { stroke: var(--text); stroke-width: 2; stroke-dasharray: 2 2; }
   .dot { filter: drop-shadow(0 0 4px currentColor); }
   button.target {
     position: absolute; translate: -50% -50%; border-radius: 50%; min-width: 0; min-height: 0;

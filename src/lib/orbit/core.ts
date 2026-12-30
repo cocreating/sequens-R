@@ -4,12 +4,16 @@ import type { RackModule } from '../state/rack';
 import type { previewMidi } from '../midi/orbit';
 import type { createOrbitMidi } from '../export/smf';
 import type { OrbitMelodyProjection } from './melody';
+import type { OrbitFieldProjection } from './field';
 
 export type OrbitKind = 'rhythm' | 'polyrhythm' | 'melody' | 'harmony'
   | 'continuous-field' | 'modulation' | 'automation';
 
 export interface OrbitTrackContext {
   rackModules?: readonly RackModule[];
+  sound?: Readonly<RackModule['sound']>;
+  bpm?: number;
+  engineNotice?: string | null;
 }
 
 export interface OrbitTrack {
@@ -20,6 +24,7 @@ export interface OrbitTrack {
   events: readonly NoteEvent[];
   steps: readonly { phase: number; active: boolean; value?: number }[];
   melody?: OrbitMelodyProjection;
+  field?: OrbitFieldProjection;
 }
 
 export interface OrbitControl {
@@ -68,7 +73,13 @@ export interface OrbitAdapter {
 }
 
 export function formatEventCount(adapter: Pick<OrbitAdapter, 'kind' | 'unit'>, count: number): string {
-  const [singular, plural] = adapter.unit ?? (adapter.kind === 'melody' ? ['note', 'notes'] : ['hit', 'hits']);
+  const [singular, plural] = adapter.unit ?? (
+    adapter.kind === 'melody'
+      ? ['note', 'notes']
+      : adapter.kind === 'continuous-field'
+        ? ['segment', 'segments']
+        : ['hit', 'hits']
+  );
   return `${count} ${count === 1 ? singular : plural}`;
 }
 

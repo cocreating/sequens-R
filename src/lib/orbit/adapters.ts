@@ -1,15 +1,18 @@
 import { acidParamSchema } from '../generators/acid';
 import { arpParamSchema } from '../generators/arp';
 import { bassParamSchema } from '../generators/bass';
+import { droneParamSchema } from '../generators/drone';
 import { drumStepTime } from '../generators/drums';
+import { resonatorParamSchema } from '../generators/resonator';
 import { synthParamSchema } from '../generators/synth';
 import type { NumericParams } from '../generators';
 import type { ModuleType, ParamSchema, Pattern } from '../core/pattern';
-import { drumLaneParams, drumLaneSteps, toggleDrumParams } from '../state/rack';
+import { drumLaneParams, drumLaneSteps, toggleDrumParams, type RackModule } from '../state/rack';
 import { previewMidi } from '../midi/orbit';
 import { createOrbitMidi } from '../export/smf';
 import { wrap, type OrbitAdapter, type OrbitControl, type OrbitTrack, type OrbitTrackContext } from './core';
-import { midiPitchName, projectMelody } from './melody';
+import { projectFieldLane, type OrbitFieldSynthesis } from './field';
+import { midiPitchName, projectMelody, type ProjectMelodyOptions } from './melody';
 
 export const DRUM_LABELS = ['Kick', 'Snare', 'Closed hat', 'Open hat', 'Clap', 'Tom', 'Rim', 'Perc'];
 
@@ -57,9 +60,9 @@ function melodyRangeText(melody: ReturnType<typeof projectMelody>): string {
 export function melodyTrack(
   name: string,
   pattern: Pattern,
-  options?: { detail?: string; context?: string },
+  options?: { detail?: string; context?: string; projection?: ProjectMelodyOptions },
 ): OrbitTrack {
-  const melody = projectMelody(pattern);
+  const melody = projectMelody(pattern, options?.projection);
   const rangeText = melodyRangeText(melody);
   const steps = Array.from({ length: melody.length }, (_, step) => {
     const note = melody.notes.find(entry => entry.stepIndex === step);
@@ -77,6 +80,61 @@ export function melodyTrack(
     events: melody.notes.map(note => note.event),
     steps,
     melody,
+  };
+}
+
+const RESONATOR_MATERIALS = ['String', 'Bar', 'Bell', 'Glass'] as const;
+const RESONATOR_EXCITERS = ['Pluck', 'Strike', 'Bow'] as const;
+const DRONE_BODIES = ['Pure', 'Warm', 'Reed', 'Glass'] as const;
+
+function formatSeconds(seconds: number): string {
+  return seconds >= 10 ? seconds.toFixed(0) : seconds.toFixed(1).replace(/\.0$/u, '');
+}
+
+/** Declarative Resonator ring-tail estimate (AD-022): mirrors decay/damper mapping without querying audio nodes. */
+function resonatorRingEstimate(sound?: Readonly<RackModule['sound']>): {
+  seconds: number;
+  material: string;
+  exciter: string;
+  label: string;
+} {
+  const p = sound?.params ?? {};
+  const decay = Math.max(0, Math.min(100, p.decay ?? 62));
+  const damper = Math.max(0, Math.min(100, p.damper ?? 20));
+  const t60 = 0.25 * 48 ** (decay / 100);
+  const seconds = t60 + (0.08 - t60) * (damper / 100);
+  const material = RESONATOR_MATERIALS[Math.max(0, Math.min(RESONATOR_MATERIALS.length - 1, Math.round(p.material ?? 0)))]!;
+  const exciter = RESONATOR_EXCITERS[Math.max(0, Math.min(RESONATOR_EXCITERS.length - 1, Math.round(p.exciter ?? 0)))]!;
+  return {
+    seconds,
+    material,
+    exciter,
+    label: `Ring ~${formatSeconds(seconds)} s · ${exciter} / ${material}`,
+  };
+}
+
+/** Declarative Drone envelope/glide estimate (AD-016): mirrors SoundState bounds without sampling PCM. */
+function droneSynthesisEstimate(sound?: Readonly<RackModule['sound']>): OrbitFieldSynthesis {
+  const p = sound?.params ?? {};
+  const bodyIdx = Math.max(0, Math.min(DRONE_BODIES.length - 1, Math.round(p.body ?? 1)));
+  const body = DRONE_BODIES[bodyIdx]!;
+  const attack = Math.max(0, Math.min(100, p.attack ?? 45));
+  const release = Math.max(0, Math.min(100, p.release ?? 70));
+  const motion = Math.max(0, Math.min(100, p.motion ?? 35));
+  const air = Math.max(0, Math.min(100, p.air ?? 12));
+  const shimmer = Math.max(0, Math.min(100, p.shimmer ?? 28));
+  const attackSeconds = 0.08 + (attack / 100) ** 2 * 5.92;
+  const releaseSeconds = 0.4 + (release / 100) ** 2 * 9.6;
+  const glideSeconds = 0.06 + (motion / 100) ** 2 * 3.94;
+  return {
+    body,
+    attackSeconds,
+    releaseSeconds,
+    glideSeconds,
+    motion,
+    air,
+    shimmer,
+    summary: `${body} · Attack ~${formatSeconds(attackSeconds)} s · Release tail ~${formatSeconds(releaseSeconds)} s · Glide ~${formatSeconds(glideSeconds)} s`,
   };
 }
 
@@ -204,5 +262,94 @@ export const arp: OrbitAdapter = {
   controls: params => controlsFromSchema(arpParamSchema, params),
 };
 
-const registry: Partial<Record<ModuleType, OrbitAdapter>> = { drums, euclid, acid, bass, synth, arp };
+export const resonator: OrbitAdapter = {
+  kind: 'melody', title: 'Resonator', summary: 'Excitation events', unit: ['excitation', 'excitations'],
+  hint: 'Solid arcs show musical gate · Dashed halos show estimated synthesis ring tail',
+  selection: 'outer', playhead: 'shared', solo: false,
+  tracks(pattern, params, context?: OrbitTrackContext) {
+    const ring = resonatorRingEstimate(context?.sound);
+    const bpm = context?.bpm ?? 120;
+    const projection: ProjectMelodyOptions = {
+      synthesisTail: { label: ring.label, seconds: ring.seconds, bpm },
+    };
+    const melody = projectMelody(pattern, projection);
+    const style = optionLabel(resonatorParamSchema, 'style', params.style);
+    const gate = params.length ?? 70;
+    const rangeText = melodyRangeText(melody);
+    const overlapText = melody.maxOverlap > 1 ? ` · Up to ${melody.maxOverlap} voices` : '';
+    const detail = `${style} · ${rangeText} · ${melody.length} steps · Gate ${gate}%${overlapText} · Tail ~${formatSeconds(ring.seconds)} s`;
+    const contextLabel = context?.engineNotice
+      ? 'WASM audio unavailable · Musical & MIDI active'
+      : `${ring.exciter} / ${ring.material}`;
+    return [melodyTrack('Resonator excitations', pattern, {
+      detail,
+      context: contextLabel,
+      projection,
+    })];
+  },
+  controls: params => controlsFromSchema(resonatorParamSchema, params),
+};
+
+export const drone: OrbitAdapter = {
+  kind: 'continuous-field', title: 'Drone', summary: 'Continuous field', unit: ['segment', 'segments'],
+  hint: 'Concentric rings show sustained voices · Select a ring or span to inspect harmonic evolution',
+  selection: 'nearest', playhead: 'shared', solo: true,
+  tracks(pattern, params, context?: OrbitTrackContext) {
+    const length = Math.max(1, pattern.lengthSteps);
+    const stepsPerBar = Math.max(1, pattern.stepsPerBeat) * 4;
+    const bars = Math.max(1, Math.round(length / stepsPerBar));
+    const maxEventLane = pattern.events.reduce((max, event) => Math.max(max, event.lane ?? 0), -1);
+    const voiceCount = Math.max(1, Math.min(4, maxEventLane >= 0 ? maxEventLane + 1 : Math.round(params.voices ?? 3)));
+    let minPitch = 127;
+    let maxPitch = 0;
+    for (const event of pattern.events) {
+      if (event.cc !== undefined) continue;
+      const pitch = Math.max(0, Math.min(127, Math.round(event.pitch)));
+      if (pitch < minPitch) minPitch = pitch;
+      if (pitch > maxPitch) maxPitch = pitch;
+    }
+    if (minPitch > maxPitch) {
+      minPitch = 36;
+      maxPitch = 60;
+    }
+    const synthesis = droneSynthesisEstimate(context?.sound);
+    const fieldName = optionLabel(droneParamSchema, 'field', params.field);
+    const fieldContext = `${fieldName} · ${bars} ${bars === 1 ? 'bar' : 'bars'} (${length} steps) · ${voiceCount} ${voiceCount === 1 ? 'voice' : 'voices'}`;
+
+    return Array.from({ length: voiceCount }, (_, lane): OrbitTrack => {
+      const field = projectFieldLane(pattern, lane, { minPitch, maxPitch, synthesis });
+      const name = lane === 0 ? 'Anchor' : `Voice ${lane + 1}`;
+      const pitches = Array.from(new Set(field.segments.map((segment) => segment.label)));
+      const pitchSummary = pitches.length === 0 ? 'Silent' : pitches.join(' → ');
+      const motionSummary = field.segments.length === 0
+        ? 'Silent'
+        : lane === 0 && field.transitionCount === 0
+          ? `Uninterrupted · ${bars} ${bars === 1 ? 'bar' : 'bars'}`
+          : field.transitionCount === 0
+            ? `Steady · ${bars} ${bars === 1 ? 'bar' : 'bars'}`
+            : `${field.transitionCount} ${field.transitionCount === 1 ? 'glide' : 'glides'}${field.wrapsPitch ? ' (wraps)' : ''}`;
+      const steps = Array.from({ length: bars }, (_, bar) => {
+        const barStep = bar * stepsPerBar;
+        const segment = field.segments.find((entry) => barStep >= entry.wrappedStartStep - 1e-6 && barStep < entry.rawEndStep - 1e-6);
+        return {
+          phase: bar / bars,
+          active: segment !== undefined,
+          ...(segment !== undefined ? { value: segment.pitchNorm } : {}),
+        };
+      });
+      return {
+        name,
+        detail: `${pitchSummary} · ${motionSummary}`,
+        context: fieldContext,
+        length,
+        events: field.segments.map((segment) => segment.event),
+        steps,
+        field,
+      };
+    });
+  },
+  controls: params => controlsFromSchema(droneParamSchema, params),
+};
+
+const registry: Partial<Record<ModuleType, OrbitAdapter>> = { drums, euclid, acid, bass, synth, arp, resonator, drone };
 export const orbitAdapter = (type: ModuleType) => registry[type];

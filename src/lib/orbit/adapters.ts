@@ -1,17 +1,19 @@
 import { acidParamSchema } from '../generators/acid';
 import { arpParamSchema } from '../generators/arp';
 import { bassParamSchema } from '../generators/bass';
+import { chordsParamSchema } from '../generators/chords';
 import { droneParamSchema } from '../generators/drone';
 import { drumStepTime } from '../generators/drums';
 import { resonatorParamSchema } from '../generators/resonator';
 import { synthParamSchema } from '../generators/synth';
 import type { NumericParams } from '../generators';
 import type { ModuleType, ParamSchema, Pattern } from '../core/pattern';
-import { drumLaneParams, drumLaneSteps, toggleDrumParams, type RackModule } from '../state/rack';
+import { chordEventsForModule, drumLaneParams, drumLaneSteps, toggleDrumParams, type RackModule } from '../state/rack';
 import { previewMidi } from '../midi/orbit';
 import { createOrbitMidi } from '../export/smf';
 import { wrap, type OrbitAdapter, type OrbitControl, type OrbitTrack, type OrbitTrackContext } from './core';
 import { projectFieldLane, type OrbitFieldSynthesis } from './field';
+import { formatChordBars, projectHarmony } from './harmony';
 import { midiPitchName, projectMelody, type ProjectMelodyOptions } from './melody';
 
 export const DRUM_LABELS = ['Kick', 'Snare', 'Closed hat', 'Open hat', 'Clap', 'Tom', 'Rim', 'Perc'];
@@ -351,5 +353,61 @@ export const drone: OrbitAdapter = {
   controls: params => controlsFromSchema(droneParamSchema, params),
 };
 
-const registry: Partial<Record<ModuleType, OrbitAdapter>> = { drums, euclid, acid, bass, synth, arp, resonator, drone };
+export const chords: OrbitAdapter = {
+  kind: 'harmony', title: 'Chords', summary: 'Harmonic progression', unit: ['chord', 'chords'],
+  hint: 'Select a chord on the ring or strip to inspect voices, strum and tonal role',
+  selection: 'outer', playhead: 'shared', solo: false,
+  tracks(pattern, params, context?: OrbitTrackContext) {
+    const chordEvents = context?.module?.type === 'chords' && context.musicalKey
+      ? chordEventsForModule(context.module, context.musicalKey)
+      : undefined;
+    const harmony = projectHarmony(pattern, {
+      ...(chordEvents ? { chordEvents } : {}),
+      ...(context?.musicalKey ? { musicalKey: context.musicalKey } : {}),
+    });
+    const qualityName = optionLabel(chordsParamSchema, 'quality', params.quality);
+    const strum = Math.round(params.strum ?? 0);
+    const rangeText = harmony.chords.length === 0
+      ? 'Silent'
+      : harmony.minPitch === harmony.maxPitch
+        ? midiPitchName(harmony.minPitch)
+        : `${midiPitchName(harmony.minPitch)}–${midiPitchName(harmony.maxPitch)}`;
+    const spanText = formatChordBars(harmony.length, harmony.stepsPerBeat);
+
+    const rackModules = context?.rackModules ?? [];
+    const firstChords = rackModules.find((candidate) => candidate.type === 'chords');
+    const isPrimaryChords = !context?.module || !firstChords || firstChords.id === context.module.id;
+    const consumers: string[] = [];
+    if (isPrimaryChords && rackModules.some((candidate) => candidate.type === 'arp' && (candidate.params.followChords ?? 1) === 1)) {
+      consumers.push('Arp');
+    }
+    if (rackModules.some((candidate) => candidate.type === 'piano')) {
+      consumers.push('Piano');
+    }
+    const contextLabel = consumers.length > 0
+      ? `Feeds ${consumers.join(' & ')}`
+      : `${qualityName} · ${strum > 0 ? `Strum ${strum}%` : 'Simultaneous'}`;
+
+    const steps = harmony.chords.length > 0
+      ? harmony.chords.map((chord) => ({
+          phase: chord.startPhase,
+          active: true,
+          value: chord.midPitchNorm,
+        }))
+      : [{ phase: 0, active: false }];
+
+    return [{
+      name: 'Progression',
+      detail: `${harmony.progressionSummary} · ${rangeText} · ${spanText} (${harmony.length} st)`,
+      context: contextLabel,
+      length: harmony.length,
+      events: pattern.events,
+      steps,
+      harmony,
+    }];
+  },
+  controls: params => controlsFromSchema(chordsParamSchema, params),
+};
+
+const registry: Partial<Record<ModuleType, OrbitAdapter>> = { drums, euclid, acid, bass, chords, synth, arp, resonator, drone };
 export const orbitAdapter = (type: ModuleType) => registry[type];

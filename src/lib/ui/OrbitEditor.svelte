@@ -12,6 +12,11 @@
     type OrbitFieldSegment,
   } from '../orbit/field';
   import {
+    activeHarmonyChordIndex,
+    activeHarmonyVoiceIndices,
+    type OrbitHarmonyChord,
+  } from '../orbit/harmony';
+  import {
     activeMelodyNoteIndices,
     formatDurationSteps,
     formatStepNumber,
@@ -73,13 +78,18 @@
   let selectedRestStep = $state<number | null>(null);
   // Continuous-field selection tracks the chosen segment index within the active voice lane.
   let selectedSegmentIndex = $state(0);
+  // Harmony selection tracks the chosen chord index (or null for a rest).
+  let selectedChordIndex = $state<number | null>(0);
   // A gesture previews one candidate locally and commits once on pointer-up.
   let pending = $state.raw<NumericParams | null>(null);
   let original = $derived(modulePattern(module, musicalKey, rackModules));
   let params = $derived(pending ?? module.params);
-  let pattern = $derived(pending ? modulePattern({ ...module, params }, musicalKey, rackModules) : original);
+  let activeModule = $derived(pending ? { ...module, params } : module);
+  let pattern = $derived(pending ? modulePattern(activeModule, musicalKey, rackModules) : original);
   let tracks = $derived(adapter.tracks(pattern, params, {
     rackModules,
+    musicalKey,
+    module: activeModule,
     sound: module.sound,
     bpm,
     engineNotice: notice || null,
@@ -87,6 +97,7 @@
   let activeIndex = $derived(Math.min(active, Math.max(0, tracks.length - 1)));
   let track = $derived(tracks[activeIndex]!);
   let melody = $derived(track.melody ?? null);
+  let harmony = $derived(track.harmony ?? null);
   let isField = $derived(tracks.length > 0 && tracks.every((entry) => entry.field !== undefined));
   let activeField = $derived(track.field ?? null);
   let stepPosition = $derived(beat === null ? null : beat * pattern.stepsPerBeat);
@@ -94,6 +105,17 @@
   let controls = $derived(adapter.controls(params, activeIndex, track));
   let keyLabel = $derived(`${PITCH_NAMES[musicalKey.root] ?? 'C'} ${SCALE_LABELS[musicalKey.scale]}`);
   let activeMelodySet = $derived(melody ? new Set(activeMelodyNoteIndices(melody, stepPosition)) : new Set<number>());
+  let activeHarmonyIdx = $derived(harmony ? activeHarmonyChordIndex(harmony, stepPosition) : -1);
+  let selectedHarmonyChord = $derived.by((): OrbitHarmonyChord | null => {
+    if (!harmony || harmony.chords.length === 0) return null;
+    if (selectedChordIndex === null) return harmony.rests.length > 0 ? null : harmony.chords[0]!;
+    return harmony.chords[Math.min(selectedChordIndex, harmony.chords.length - 1)]!;
+  });
+  let selectedChordActiveVoices = $derived(
+    harmony && selectedHarmonyChord && activeHarmonyIdx === selectedHarmonyChord.index
+      ? new Set(activeHarmonyVoiceIndices(selectedHarmonyChord, stepPosition, harmony.length))
+      : new Set<number>(),
+  );
   let selectedFieldSegment = $derived(
     activeField && activeField.segments.length > 0
       ? activeField.segments[Math.min(selectedSegmentIndex, activeField.segments.length - 1)]!
@@ -185,6 +207,11 @@
     selectedOccurrence = 0;
     selectedRestStep = null;
     selectedSegmentIndex = 0;
+    selectedChordIndex = 0;
+  }
+
+  function selectChord(chordIndex: number | null) {
+    selectedChordIndex = chordIndex;
   }
 
   function selectFieldSegment(lane: number, segmentIndex: number) {
@@ -245,6 +272,20 @@
     return parts.join(', ');
   }
 
+  function harmonyPadLabel(chord: OrbitHarmonyChord): string {
+    const parts = [
+      chord.symbol,
+      ...(chord.roman ? [chord.roman] : []),
+      `step ${formatStepNumber(chord.startStep)}`,
+      `${formatDurationSteps(chord.durationSteps)} steps`,
+      `${chord.voices.length} ${chord.voices.length === 1 ? 'voice' : 'voices'}`,
+    ];
+    if (chord.inversionLabel) parts.push(chord.inversionLabel);
+    if (chord.isStrummed) parts.push(`strummed +${formatDurationSteps(chord.strumSpanSteps)} steps`);
+    if (chord.wraps) parts.push('wraps cycle');
+    return parts.join(', ');
+  }
+
   function fieldSegmentLabel(rowName: string, seg: OrbitFieldSegment): string {
     const parts = [
       rowName,
@@ -295,9 +336,11 @@
         selectedNote={melodySelection.note?.index ?? null}
         selectedStep={melodySelection.step}
         selectedSegment={selectedFieldSegment?.index ?? null}
+        selectedChord={selectedHarmonyChord?.index ?? null}
         onselect={select}
         onselectnote={melody ? selectMelody : undefined}
         onselectsegment={isField ? selectFieldSegment : undefined}
+        onselectchord={harmony ? selectChord : undefined}
         ontoggle={toggle}
         onpreview={preview}
         onfinish={finish}
@@ -308,7 +351,7 @@
       <div class="summary">
         <h3>{adapter.title}</h3>
         <span class="code">{adapter.summary}</span>
-        {#if melody || isField}
+        {#if melody || isField || harmony}
           <span class="code key-badge">{keyLabel}</span>
         {/if}
         {#if adapter.lengths}
@@ -400,6 +443,80 @@
                 <strong>Rest</strong>
                 <span class="code">Step {melodySelection.step + 1} / {melody.length}</span>
                 <span class="code">{melody.silentSteps} {melody.silentSteps === 1 ? 'rest' : 'rests'}</span>
+              </div>
+            {/if}
+          </section>
+        </div>
+      {:else if harmony}
+        <div class="harmony-bank" style:--voice="var(--active)">
+          <div class="melody-header">
+            <span class="melody-title"><i></i>{track.name}</span>
+            {#if track.context}<span class="badge context-badge">{track.context}</span>{/if}
+            {#if track.detail}<span class="code">{track.detail}</span>{/if}
+          </div>
+          {#if harmony.chords.length > 0}
+            <div class="harmony-strip" role="group" aria-label="Chord progression">
+              {#each harmony.chords as chord (chord.index)}
+                {@const isSelected = selectedHarmonyChord?.index === chord.index}
+                {@const isNow = activeHarmonyIdx === chord.index}
+                <button
+                  type="button"
+                  class="pad harmony-pad"
+                  class:selected={isSelected}
+                  class:now={isNow}
+                  aria-label={harmonyPadLabel(chord)}
+                  aria-pressed={isSelected}
+                  aria-current={isNow ? 'step' : undefined}
+                  onclick={() => selectChord(chord.index)}
+                >
+                  <span class="chord-symbol">{chord.symbol}</span>
+                  <span class="chord-meta">
+                    {#if chord.roman}{chord.roman} · {/if}St {formatStepNumber(chord.startStep)} · {chord.voices.length}v
+                  </span>
+                </button>
+              {/each}
+            </div>
+          {/if}
+          <section class="inspector harmony-inspector" aria-label="Chord inspector">
+            {#if selectedHarmonyChord}
+              {@const chord = selectedHarmonyChord}
+              <div class="inspector-main">
+                <strong>{chord.symbol}</strong>
+                {#if chord.roman}<span class="code">{chord.roman}</span>{/if}
+                <span class="code">{chord.qualityLabel}</span>
+                <span class="code">Step {formatStepNumber(chord.startStep)}</span>
+                <span class="code">Dur {formatDurationSteps(chord.durationSteps)} st</span>
+                <span class="code">{chord.voices.length} {chord.voices.length === 1 ? 'voice' : 'voices'}</span>
+                <span class="code">{chord.isStrummed ? `Strum +${formatDurationSteps(chord.strumSpanSteps)} st` : 'Simultaneous'}</span>
+              </div>
+              {#if chord.inversionLabel || chord.isStrummed || chord.wraps || !chord.diatonic}
+                <div class="inspector-badges">
+                  {#if chord.inversionLabel}<span class="badge">{chord.inversionLabel}</span>{/if}
+                  {#if chord.isStrummed}<span class="badge">Strummed</span>{/if}
+                  {#if chord.wraps}<span class="badge">Wraps cycle</span>{/if}
+                  {#if !chord.diatonic}<span class="badge">Chromatic</span>{/if}
+                </div>
+              {/if}
+              <div class="inspector-voices" aria-label="Chord voices">
+                {#each chord.voices as voice (voice.index)}
+                  <span class="voice-chip" class:sounding={selectedChordActiveVoices.has(voice.index)}>
+                    <b>{voice.label}</b>
+                    <span>St {formatStepNumber(voice.startStep)}</span>
+                    <span>{formatDurationSteps(voice.durationSteps)}st</span>
+                    <span>V{voice.velocity}</span>
+                  </span>
+                {/each}
+              </div>
+            {:else if harmony.chords.length === 0}
+              <div class="inspector-main">
+                <strong>Silent pattern</strong>
+                <span class="code">0 chords</span>
+                <span class="code">{harmony.length} steps</span>
+              </div>
+            {:else}
+              <div class="inspector-main">
+                <strong>Rest</strong>
+                <span class="code">{harmony.rests.length} {harmony.rests.length === 1 ? 'rest span' : 'rest spans'}</span>
               </div>
             {/if}
           </section>
@@ -519,10 +636,14 @@
           {/each}
         </div>
       {/if}
-      <div class="tools" class:melody-tools={melody !== null || isField}>
+      <div class="tools" class:melody-tools={melody !== null || isField || harmony !== null}>
         <strong>{track.name}</strong>
-        <span class="code count-label">{formatEventCount(adapter, track.events.length)}</span>
-        {#if melody && (melody.accentCount > 0 || melody.slideCount > 0 || melody.maxOverlap > 1)}
+        <span class="code count-label">{formatEventCount(adapter, harmony ? harmony.chords.length : track.events.length)}</span>
+        {#if harmony}
+          <span class="code articulation-summary">
+            {harmony.totalVoices} {harmony.totalVoices === 1 ? 'note' : 'notes'}{#if harmony.maxVoiceCount > 0} · {harmony.minVoiceCount === harmony.maxVoiceCount ? `${harmony.maxVoiceCount}v` : `${harmony.minVoiceCount}–${harmony.maxVoiceCount}v`}{/if}{#if harmony.hasStrum} · Strum +{formatDurationSteps(harmony.maxStrumSpanSteps)} st{/if}
+          </span>
+        {:else if melody && (melody.accentCount > 0 || melody.slideCount > 0 || melody.maxOverlap > 1)}
           <span class="code articulation-summary">
             {#if melody.maxOverlap > 1}Max {melody.maxOverlap} voices{/if}{#if melody.maxOverlap > 1 && (melody.accentCount > 0 || melody.slideCount > 0)} · {/if}{#if melody.accentCount > 0}{melody.accentCount} acc{/if}{#if melody.accentCount > 0 && melody.slideCount > 0} · {/if}{#if melody.slideCount > 0}{melody.slideCount} slide{/if}
           </span>
@@ -700,6 +821,36 @@
     border-top: 1px solid var(--n-620);
   }
   .inspector-synthesis .code:last-child, .inspector-stack .code:last-child { color: var(--text-body); }
+  .harmony-bank { display: grid; gap: 10px; min-width: 0; }
+  .harmony-strip {
+    display: grid; grid-template-columns: repeat(auto-fit, minmax(6.2rem, 1fr)); gap: 5px;
+    padding: 6px; background: var(--n-800); border-radius: 7px; box-shadow: var(--well-lg);
+  }
+  .harmony-pad {
+    min-height: 44px; padding: 6px 8px; gap: 2px;
+    align-content: center; justify-items: start; text-align: left;
+    background: color-mix(in srgb, var(--voice) 18%, var(--n-750)); color: var(--text);
+  }
+  .harmony-pad.selected {
+    background: var(--voice); color: var(--n-900);
+    box-shadow: inset 0 0 0 2px var(--text);
+  }
+  .harmony-pad.now { box-shadow: inset 0 0 0 2px var(--text-hi); }
+  .harmony-pad.selected.now { background: color-mix(in srgb, var(--voice) 60%, var(--text-hi)); color: var(--n-900); }
+  .chord-symbol { font: 600 .9rem/1.1 var(--font-data); }
+  .chord-meta { font: 500 .66rem/1.1 var(--font-data); opacity: .88; }
+  .inspector-voices {
+    display: flex; flex-wrap: wrap; gap: 5px; padding-top: 6px;
+    border-top: 1px solid var(--n-620);
+  }
+  .voice-chip {
+    display: inline-flex; align-items: center; gap: 5px; padding: 3px 7px;
+    border-radius: var(--radius-chip); background: var(--n-700); color: var(--text-body);
+    font: 500 .7rem/1.2 var(--font-data);
+  }
+  .voice-chip b { color: var(--text); font-weight: 600; }
+  .voice-chip.sounding { background: var(--active); color: var(--n-900); }
+  .voice-chip.sounding b { color: var(--n-900); }
   .field-bank { display: grid; gap: 10px; min-width: 0; }
   .field-lanes { display: grid; gap: 8px; min-width: 0; }
   .field-lane {

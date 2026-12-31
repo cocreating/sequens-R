@@ -4,7 +4,7 @@ import {
   createModule, createRackState, modulePattern, setModuleParams, toggleDrumStep, toEngineSnapshot,
 } from '../../src/lib/state/rack';
 import { currentStep, formatEventCount, nearestStep } from '../../src/lib/orbit/core';
-import { acid, arp, bass, drone, drums as rhythm, euclid as poly, orbitAdapter, resonator, synth } from '../../src/lib/orbit/adapters';
+import { acid, arp, bass, chords, drone, drums as rhythm, euclid as poly, orbitAdapter, resonator, synth } from '../../src/lib/orbit/adapters';
 import { CORE_MODULE_TYPES, DESKTOP_MODULE_TYPES } from '../../src/lib/core/pattern';
 import { readMidi } from '../../src/lib/midi/orbit';
 
@@ -15,19 +15,20 @@ const pattern = modulePattern(drums, rack.key);
 describe('Orbit', () => {
   it('registers only supported modules and exposes only legal gestures', () => {
     expect([...CORE_MODULE_TYPES, ...DESKTOP_MODULE_TYPES].filter(orbitAdapter)).toEqual([
-      'drums', 'bass', 'acid', 'synth', 'drone', 'resonator', 'arp', 'euclid',
+      'drums', 'bass', 'acid', 'chords', 'synth', 'drone', 'resonator', 'arp', 'euclid',
     ]);
     expect(orbitAdapter('drums')).toMatchObject({ kind: 'rhythm', selection: 'outer', playhead: 'shared', solo: true });
     expect(orbitAdapter('euclid')).toMatchObject({ kind: 'polyrhythm', selection: 'nearest', playhead: 'per-ring', solo: true });
     expect(orbitAdapter('acid')).toMatchObject({ kind: 'melody', selection: 'outer', playhead: 'shared', solo: false });
     expect(orbitAdapter('bass')).toMatchObject({ kind: 'melody', selection: 'outer', playhead: 'shared', solo: false });
+    expect(orbitAdapter('chords')).toMatchObject({ kind: 'harmony', selection: 'outer', playhead: 'shared', solo: false });
     expect(orbitAdapter('synth')).toMatchObject({ kind: 'melody', selection: 'outer', playhead: 'shared', solo: false });
     expect(orbitAdapter('arp')).toMatchObject({ kind: 'melody', selection: 'outer', playhead: 'shared', solo: false });
     expect(orbitAdapter('resonator')).toMatchObject({ kind: 'melody', selection: 'outer', playhead: 'shared', solo: false });
     expect(orbitAdapter('drone')).toMatchObject({ kind: 'continuous-field', selection: 'nearest', playhead: 'shared', solo: true });
     expect(poly.toggle).toBeUndefined();
     expect(poly.move).toBeUndefined();
-    for (const adapter of [acid, bass, synth, arp, resonator, drone]) {
+    for (const adapter of [acid, bass, chords, synth, arp, resonator, drone]) {
       expect(adapter.toggle).toBeUndefined();
       expect(adapter.move).toBeUndefined();
       expect(adapter.rotate).toBeUndefined();
@@ -39,6 +40,8 @@ describe('Orbit', () => {
     expect(formatEventCount(acid, 0)).toBe('0 notes');
     expect(formatEventCount(acid, 1)).toBe('1 note');
     expect(formatEventCount(bass, 8)).toBe('8 notes');
+    expect(formatEventCount(chords, 1)).toBe('1 chord');
+    expect(formatEventCount(chords, 4)).toBe('4 chords');
     expect(formatEventCount(synth, 5)).toBe('5 notes');
     expect(formatEventCount(arp, 32)).toBe('32 notes');
     expect(formatEventCount(resonator, 1)).toBe('1 excitation');

@@ -2,7 +2,8 @@
   import { prefersReducedMotion } from 'svelte/motion';
   import { formatEventCount, nearestStep, wrap, type OrbitAdapter, type OrbitTrack } from '../orbit/core';
   import { activeFieldSegmentIndex, formatBarSpan, type OrbitFieldSegment } from '../orbit/field';
-  import { activeMelodyNoteIndices, formatStepNumber, type OrbitMelodyNote } from '../orbit/melody';
+  import { activeHarmonyChordIndex, activeHarmonyVoiceIndices, type OrbitHarmonyChord } from '../orbit/harmony';
+  import { activeMelodyNoteIndices, formatDurationSteps, formatStepNumber, type OrbitMelodyNote } from '../orbit/melody';
 
   interface Props {
     tracks: OrbitTrack[];
@@ -14,9 +15,11 @@
     selectedNote?: number | null | undefined;
     selectedStep?: number | null | undefined;
     selectedSegment?: number | null | undefined;
+    selectedChord?: number | null | undefined;
     onselect: (lane: number) => void;
     onselectnote?: ((noteIndex: number | null, stepIndex: number) => void) | undefined;
     onselectsegment?: ((lane: number, segmentIndex: number) => void) | undefined;
+    onselectchord?: ((chordIndex: number | null) => void) | undefined;
     ontoggle: (lane: number, step: number) => void;
     onpreview: (lane: number, shift: number, source: number | null) => void;
     onfinish: (commit: boolean) => void;
@@ -24,8 +27,8 @@
 
   let {
     tracks, adapter, stepsPerBeat, active, solo, position,
-    selectedNote = null, selectedStep = null, selectedSegment = null,
-    onselect, onselectnote, onselectsegment, ontoggle, onpreview, onfinish,
+    selectedNote = null, selectedStep = null, selectedSegment = null, selectedChord = null,
+    onselect, onselectnote, onselectsegment, onselectchord, ontoggle, onpreview, onfinish,
   }: Props = $props();
 
   const tau = 2 * Math.PI;
@@ -36,6 +39,7 @@
   let activeIndex = $derived(Math.min(active, Math.max(0, tracks.length - 1)));
   let track = $derived(tracks[activeIndex]!);
   let melody = $derived(track.melody ?? null);
+  let harmony = $derived(track.harmony ?? null);
   let isField = $derived(tracks.length > 0 && tracks.every((entry) => entry.field !== undefined));
   let activeField = $derived(track.field ?? null);
   let length = $derived(track.length);
@@ -43,8 +47,12 @@
   let shared = $derived(adapter.playhead === 'shared');
   let interactiveDrag = $derived(Boolean(adapter.move || adapter.rotate));
   let activeMelodySet = $derived(melody ? new Set(activeMelodyNoteIndices(melody, position)) : new Set<number>());
+  let activeChordIdx = $derived(harmony ? activeHarmonyChordIndex(harmony, position) : -1);
   let selectedMelodyNote = $derived(
     melody && selectedNote !== null ? melody.notes[selectedNote] ?? null : null,
+  );
+  let selectedHarmonyChord = $derived(
+    harmony && selectedChord !== null ? harmony.chords[selectedChord] ?? null : null,
   );
   let selectedFieldSegment = $derived(
     activeField && selectedSegment !== null ? activeField.segments[selectedSegment] ?? activeField.segments[0] ?? null : activeField?.segments[0] ?? null,
@@ -187,6 +195,54 @@
     onselectnote(onStep ? onStep.index : null, step);
   }
 
+  function chordSpinePath(chord: OrbitHarmonyChord): string {
+    if (chord.voices.length < 2) return '';
+    return chord.voices.map((voice, idx) => {
+      const p = point(voice.startPhase, noteRadius(voice.pitchNorm));
+      return `${idx === 0 ? 'M' : 'L'} ${p.x.toFixed(2)} ${p.y.toFixed(2)}`;
+    }).join(' ');
+  }
+
+  function chordAriaLabel(chord: OrbitHarmonyChord): string {
+    const parts = [
+      chord.symbol,
+      ...(chord.roman ? [chord.roman] : []),
+      `step ${formatStepNumber(chord.startStep)}`,
+      `${formatDurationSteps(chord.durationSteps)} steps`,
+      `${chord.voices.length} ${chord.voices.length === 1 ? 'voice' : 'voices'}`,
+    ];
+    if (chord.inversionLabel) parts.push(chord.inversionLabel);
+    if (chord.isStrummed) parts.push(`strummed +${formatDurationSteps(chord.strumSpanSteps)} steps`);
+    if (chord.wraps) parts.push('wraps cycle');
+    return parts.join(', ');
+  }
+
+  function selectHarmonyAt(phase: number) {
+    if (!harmony || !onselectchord) return;
+    const step = phase * harmony.length;
+    const hit = activeHarmonyChordIndex(harmony, step);
+    if (hit >= 0) {
+      onselectchord(hit);
+      return;
+    }
+    if (harmony.rests.length > 0) {
+      onselectchord(null);
+      return;
+    }
+    if (harmony.chords.length > 0) {
+      let best = 0;
+      let bestDist = Infinity;
+      for (const chord of harmony.chords) {
+        const dist = Math.abs(wrap(chord.startPhase - phase + 0.5, 1) - 0.5);
+        if (dist < bestDist) {
+          bestDist = dist;
+          best = chord.index;
+        }
+      }
+      onselectchord(best);
+    }
+  }
+
   function begin(event: PointerEvent) {
     if (gesture || !event.isPrimary || event.button !== 0) return;
     const { x, y, phase, radius } = polar(event);
@@ -194,6 +250,11 @@
     if (isField && !interactiveDrag && !adapter.toggle) {
       if (event.target instanceof HTMLButtonElement) return;
       selectFieldAt(phase, radius);
+      return;
+    }
+    if (harmony && !interactiveDrag && !adapter.toggle) {
+      if (event.target instanceof HTMLButtonElement) return;
+      selectHarmonyAt(phase);
       return;
     }
     if (melody && !interactiveDrag && !adapter.toggle) {
@@ -271,6 +332,21 @@
         {#if isBar}
           <text class="major" x={label.x} y={label.y}>B{barNum}</text>
         {/if}
+      {/each}
+    {:else if harmony && harmony.length > 32}
+      {@const stepsPerBar = Math.max(1, stepsPerBeat) * 4}
+      {@const barCount = Math.max(1, Math.ceil(harmony.length / stepsPerBar))}
+      {@const labelEvery = barCount > 8 ? 2 : 1}
+      {#each Array(barCount) as _, barIdx (barIdx)}
+        {@const barPhase = (barIdx * stepsPerBar) / harmony.length}
+        {@const label = point(barPhase, 233)}
+        <line transform={'rotate(' + barPhase * 360 + ')'} y1="-53" y2="-204" stroke="var(--n-460)" opacity={barIdx % labelEvery === 0 ? 0.82 : 0.34} />
+        {#if barIdx % labelEvery === 0}
+          <text class="major" x={label.x} y={label.y}>B{barIdx + 1}</text>
+        {/if}
+      {/each}
+      {#each harmony.chords as chord (chord.index)}
+        <line transform={'rotate(' + chord.startPhase * 360 + ')'} y1="-53" y2="-204" stroke="var(--text-1)" opacity=".36" />
       {/each}
     {:else}
       {#each Array(length) as _, index (index)}
@@ -370,6 +446,73 @@
           {/if}
         {/each}
       </g>
+    {:else if harmony}
+      {@const phase = position === null ? null : wrap(position, harmony.length)}
+      <g class="harmony-layer" style:color="var(--active)">
+        <circle r={MELODY_R_MIN} fill="none" stroke="var(--n-460)" opacity=".45" />
+        <circle r={(MELODY_R_MIN + MELODY_R_MAX) / 2} fill="none" stroke="var(--n-460)" stroke-dasharray="3 5" opacity=".32" />
+        <circle r={MELODY_R_MAX} fill="none" stroke="var(--n-460)" opacity=".55" />
+        {#each harmony.guides as guide (guide.pitch)}
+          {@const gr = noteRadius(guide.norm)}
+          <circle r={gr} fill="none" stroke="var(--text-1)" stroke-dasharray="2 6" opacity=".28" />
+          <text class="guide-label" x="14" y={-gr}>{guide.label}</text>
+        {/each}
+        {#each harmony.rests as rest, restIdx (restIdx)}
+          {@const rd = arcPath(198, rest.startPhase, rest.endPhase)}
+          {#if rd}
+            <path class="harmony-rest" d={rd} />
+          {/if}
+        {/each}
+        {#each harmony.chords as chord (chord.index)}
+          {@const isSelected = selectedHarmonyChord?.index === chord.index}
+          {@const isSounding = activeChordIdx === chord.index}
+          {@const activeVoices = isSounding ? new Set(activeHarmonyVoiceIndices(chord, position, harmony.length)) : new Set<number>()}
+          <g class="harmony-chord" class:selected={isSelected} class:sounding={isSounding} data-chord-index={chord.index}>
+            {#if chord.voices.length > 1}
+              <path
+                class={chord.isStrummed ? 'harmony-strum' : 'harmony-spine'}
+                class:selected={isSelected}
+                class:sounding={isSounding}
+                data-strum={chord.isStrummed ? 'true' : undefined}
+                d={chordSpinePath(chord)}
+              />
+            {/if}
+            {#each chord.voices as voice (voice.index)}
+              {@const r = noteRadius(voice.pitchNorm)}
+              {@const p = point(voice.startPhase, r)}
+              {@const voiceSounding = activeVoices.has(voice.index)}
+              {@const head = 3.6 + voice.intensity * 2.4}
+              {@const arcWidth = 3 + voice.intensity * 2}
+              {#each voice.segments as segment, segIndex (segIndex)}
+                {@const d = arcPath(r, segment.start, segment.end)}
+                {#if d}
+                  <path
+                    class="harmony-arc"
+                    class:selected={isSelected}
+                    class:sounding={voiceSounding}
+                    data-chord-index={chord.index}
+                    data-voice-index={voice.index}
+                    data-wraps={voice.wraps ? 'true' : undefined}
+                    d={d}
+                    stroke-width={isSelected || voiceSounding ? arcWidth + 1.2 : arcWidth}
+                  />
+                {/if}
+              {/each}
+              {#if phase !== null && !prefersReducedMotion.current}
+                {@const elapsed = wrap(phase - voice.wrappedStartStep, harmony.length)}
+                {#if elapsed < 1}
+                  <circle cx={p.x} cy={p.y} r={head + 12 * elapsed} fill="none" stroke="currentColor" stroke-width="1.8" opacity={1 - elapsed} />
+                {/if}
+              {/if}
+              <circle cx={p.x} cy={p.y} r={head * 1.7} fill="currentColor" opacity={isSelected || voiceSounding ? 0.26 : 0.12} />
+              <circle class="dot" cx={p.x} cy={p.y} r={head} fill={voiceSounding ? 'var(--text-hi)' : 'currentColor'} />
+              {#if isSelected}
+                <circle class="select-ring" cx={p.x} cy={p.y} r={head + 3.5} fill="none" stroke="var(--text)" stroke-width="1.5" />
+              {/if}
+            {/each}
+          </g>
+        {/each}
+      </g>
     {:else if isField}
       {#each tracks as row, lane (lane)}
         {@const field = row.field!}
@@ -465,6 +608,17 @@
         <text class="name" class:long={track.name.length > 8} y="-10">{track.name.toUpperCase()}</text>
         <text class="count" y="15">{formatEventCount(adapter, melody.notes.length).toUpperCase()}</text>
       {/if}
+    {:else if harmony}
+      {#if selectedHarmonyChord}
+        <text class="name" class:long={selectedHarmonyChord.symbol.length > 6} y="-10">{selectedHarmonyChord.symbol}</text>
+        <text class="count" y="15">{selectedHarmonyChord.roman ? `${selectedHarmonyChord.roman} · ` : ''}{selectedHarmonyChord.voices.length}V</text>
+      {:else if harmony.chords.length === 0}
+        <text class="name" y="-10">SILENT</text>
+        <text class="count" y="15">0 CHORDS</text>
+      {:else}
+        <text class="name" y="-10">REST</text>
+        <text class="count" y="15">{formatEventCount(adapter, harmony.chords.length).toUpperCase()}</text>
+      {/if}
     {:else if isField && activeField}
       {#if selectedFieldSegment}
         <text class="name" y="-10">{selectedFieldSegment.label}</text>
@@ -493,6 +647,15 @@
         style:left={50 + target.x + '%'} style:top={50 + target.y + '%'}
         style:width={length > 24 || melody.notes.length > 24 ? '6.5%' : '9%'}
         onclick={() => onselectnote(note.index, note.stepIndex)}></button>
+    {/each}
+  {:else if harmony && onselectchord}
+    {#each harmony.chords as chord (chord.index)}
+      {@const target = point(chord.startPhase, noteRadius(chord.midPitchNorm) / 5)}
+      <button type="button" class="target harmony-target" aria-label={chordAriaLabel(chord)}
+        aria-pressed={selectedHarmonyChord?.index === chord.index}
+        style:left={50 + target.x + '%'} style:top={50 + target.y + '%'}
+        style:width={harmony.chords.length > 6 ? '8.5%' : '10.5%'}
+        onclick={() => onselectchord(chord.index)}></button>
     {/each}
   {:else if isField && onselectsegment}
     {#each tracks as row, lane (lane)}
@@ -542,6 +705,13 @@
   .melody-tail.selected, .melody-tail.sounding { opacity: .58; }
   .melody-slide { fill: none; stroke: var(--text); stroke-width: 1.8; stroke-dasharray: 4 3; stroke-linecap: round; opacity: .82; }
   .melody-slide.selected { stroke-width: 2.4; opacity: 1; }
+  .harmony-rest { fill: none; stroke: var(--n-500); stroke-width: 2; stroke-dasharray: 3 5; opacity: .55; }
+  .harmony-spine { fill: none; stroke: currentColor; stroke-width: 1.6; opacity: .48; }
+  .harmony-spine.selected, .harmony-spine.sounding { stroke: var(--text); stroke-width: 2.2; opacity: .9; }
+  .harmony-strum { fill: none; stroke: var(--text); stroke-width: 1.6; stroke-dasharray: 3 3; opacity: .68; }
+  .harmony-strum.selected, .harmony-strum.sounding { stroke-width: 2.2; opacity: 1; }
+  .harmony-arc { fill: none; stroke: currentColor; stroke-linecap: round; opacity: .6; }
+  .harmony-arc.selected, .harmony-arc.sounding { opacity: 1; filter: drop-shadow(0 0 5px color-mix(in srgb, currentColor 38%, transparent)); }
   .field-aura { fill: none; stroke: currentColor; stroke-linecap: butt; }
   .field-arc { fill: none; stroke: currentColor; stroke-linecap: butt; opacity: .58; }
   .field-arc.anchor { opacity: .74; }

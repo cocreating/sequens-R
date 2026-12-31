@@ -1,16 +1,19 @@
-import type { NoteEvent, Pattern } from '../core/pattern';
+import type { MusicalKey, NoteEvent, Pattern } from '../core/pattern';
 import type { NumericParams } from '../generators';
 import type { RackModule } from '../state/rack';
 import type { previewMidi } from '../midi/orbit';
 import type { createOrbitMidi } from '../export/smf';
 import type { OrbitMelodyProjection } from './melody';
 import type { OrbitFieldProjection } from './field';
+import type { OrbitHarmonyProjection } from './harmony';
 
 export type OrbitKind = 'rhythm' | 'polyrhythm' | 'melody' | 'harmony'
   | 'continuous-field' | 'modulation' | 'automation';
 
 export interface OrbitTrackContext {
   rackModules?: readonly RackModule[];
+  musicalKey?: MusicalKey;
+  module?: RackModule;
   sound?: Readonly<RackModule['sound']>;
   bpm?: number;
   engineNotice?: string | null;
@@ -25,6 +28,7 @@ export interface OrbitTrack {
   steps: readonly { phase: number; active: boolean; value?: number }[];
   melody?: OrbitMelodyProjection;
   field?: OrbitFieldProjection;
+  harmony?: OrbitHarmonyProjection;
 }
 
 export interface OrbitControl {
@@ -76,9 +80,11 @@ export function formatEventCount(adapter: Pick<OrbitAdapter, 'kind' | 'unit'>, c
   const [singular, plural] = adapter.unit ?? (
     adapter.kind === 'melody'
       ? ['note', 'notes']
-      : adapter.kind === 'continuous-field'
-        ? ['segment', 'segments']
-        : ['hit', 'hits']
+      : adapter.kind === 'harmony'
+        ? ['chord', 'chords']
+        : adapter.kind === 'continuous-field'
+          ? ['segment', 'segments']
+          : ['hit', 'hits']
   );
   return `${count} ${count === 1 ? singular : plural}`;
 }
